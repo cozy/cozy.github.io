@@ -9935,8 +9935,10 @@ the job to run each month.</p>
 <p>The <code>@every</code> trigger uses the same syntax as golang&rsquo;s <code>time.ParseDuration</code> (but
 only support time units above seconds):</p>
 <p>A duration string is a possibly signed sequence of decimal numbers, each with
-optional fraction and a unit suffix, such as &ldquo;300ms&rdquo;, &ldquo;1.5h&rdquo; or &ldquo;2h45m&rdquo;. Valid
-time units are &ldquo;s&rdquo;, &ldquo;m&rdquo;, &ldquo;h&rdquo;.</p>
+optional fraction and a unit suffix, such as &ldquo;1.5h&rdquo; or &ldquo;2h45m&rdquo;. Valid time
+units are &ldquo;s&rdquo;, &ldquo;m&rdquo;, &ldquo;h&rdquo;.</p>
+<p>A trigger created with <code>POST /jobs/triggers</code> must have an interval of at least
+one minute: a shorter one is refused with a <code>400 Bad Request</code>.</p>
 <p>Examples</p>
 <div class="highlight"><pre><span></span><code>@every 1.5h   # schedules every 1 and a half hours
 @every 30m10s # schedules every 30 minutes and 10 seconds

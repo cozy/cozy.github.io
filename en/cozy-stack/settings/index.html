@@ -11741,6 +11741,9 @@ this modal again the next time they will open the Home again).</p>
 <p>No permission is required to use this route, only that the user is logged-in.</p>
 <h3 id="put-settingsinstance">PUT /settings/instance<a class="headerlink" href="#put-settingsinstance" title="Permanent link">&para;</a></h3>
 <p>If the user is logged in, allow to set the instance fields</p>
+<p>The response is a <code>400 Bad Request</code> for a new <code>locale</code> that is not available, a
+new <code>tz</code> that is not an IANA time zone, or a new <code>context</code> (CLI only) that is
+not configured. A value sent back unchanged is always accepted.</p>
 <h4 id="request_21">Request<a class="headerlink" href="#request_21" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/settings/instance</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Host</span><span class="o">:</span> <span class="l">alice.example.com</span>
@@ -11760,7 +11763,7 @@ this modal again the next time they will open the Home again).</p>
 <span class="w">            </span><span class="nt">"locale"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fr"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice@example.com"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"public_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice Martin"</span><span class="p">,</span>
-<span class="w">            </span><span class="nt">"timezone"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Europe/Berlin"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"tz"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Europe/Berlin"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"auth_mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"two_factor_mail"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"default_redirection"</span><span class="p">:</span><span class="w"> </span><span class="s2">"drive/#/folder"</span>
 <span class="w">        </span><span class="p">}</span>
@@ -11784,7 +11787,7 @@ Content-Type: application/json
 <span class="w">            </span><span class="nt">"locale"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fr"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice@example.com"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"public_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Alice Martin"</span><span class="p">,</span>
-<span class="w">            </span><span class="nt">"timezone"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Europe/Berlin"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"tz"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Europe/Berlin"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"auth_mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"two_factor_mail"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"default_redirection"</span><span class="p">:</span><span class="w"> </span><span class="s2">"drive/#/folder"</span>
 <span class="w">        </span><span class="p">}</span>

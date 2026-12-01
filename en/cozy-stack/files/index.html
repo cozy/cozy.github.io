@@ -10891,7 +10891,7 @@ Shared-drive routes do not accept <code>Path</code>; use the parent directory ID
 <h4 id="status-codes">Status codes<a class="headerlink" href="#status-codes" title="Permanent link">&para;</a></h4>
 <ul>
 <li>201 Created, when the directory has been successfully created</li>
-<li>404 Not Found, when the parent directory does not exist</li>
+<li>404 Not Found, when the parent directory does not exist or is in the trash</li>
 <li>409 Conflict, when a directory with the same name already exists</li>
 <li>422 Unprocessable Entity, when the <code>Type</code>, <code>Name</code>, or <code>MetadataID</code> parameter
   is missing or invalid</li>
@@ -11634,7 +11634,7 @@ Hello world!
 <h4 id="status-codes_1">Status codes<a class="headerlink" href="#status-codes_1" title="Permanent link">&para;</a></h4>
 <ul>
 <li>201 Created, when the file has been successfully created</li>
-<li>404 Not Found, when the parent directory does not exist</li>
+<li>404 Not Found, when the parent directory does not exist or is in the trash</li>
 <li>409 Conflict, when a file with the same name already exists</li>
 <li>412 Precondition Failed, when the md5sum is <code>Content-MD5</code> is not equal to
   the md5sum computed by the server</li>
@@ -12093,7 +12093,8 @@ HELLO WORLD!
 <h4 id="status-codes_3">Status codes<a class="headerlink" href="#status-codes_3" title="Permanent link">&para;</a></h4>
 <ul>
 <li>201 Created, when the file has been successfully copied</li>
-<li>404 Not Found, when the file does not exist</li>
+<li>404 Not Found, when the file does not exist, or when the destination directory
+  is in the trash</li>
 <li>409 Conflict, when a file with the same name as the copy would have already exists</li>
 <li>413 Payload Too Large, when there is not enough available space on the cozy
   to copy the file</li>
@@ -12266,7 +12267,7 @@ file/directory (optional).</p>
 <li>403 Forbidden, when the permission does not allow PATCH on the target, or
   POST on the destination directory of a move</li>
 <li>404 Not Found, when the file/directory wasn&rsquo;t existing, or when the
-  destination parent doesn&rsquo;t exist</li>
+  destination parent doesn&rsquo;t exist or is in the trash</li>
 <li>412 Precondition Failed, when the <code>If-Match</code> header is set and doesn&rsquo;t match
   the last revision of the file/directory</li>
 <li>422 Unprocessable Entity, when the sent data is invalid, or when the move
@@ -12961,7 +12962,7 @@ When a file or folder is moved to the trash, <code>cozyMetadata</code> also reco
 <span class="p">}</span>
 </code></pre></div>
 <h3 id="post-filestrashfile-id">POST /files/trash/:file-id<a class="headerlink" href="#post-filestrashfile-id" title="Permanent link">&para;</a></h3>
-<p>Restore the file with the <code>file-id</code> identifiant into its <code>restore_path</code>. If a file already exists at the restore path with the same name, a suffix will be added to avoid any conflict.</p>
+<p>Restore the file with the <code>file-id</code> identifiant into its <code>restore_path</code>. If a file already exists at the restore path with the same name, a suffix will be added to avoid any conflict. If the <code>restore_path</code> is in the trash, the file is restored at the root.</p>
 <p>The file&rsquo;s <code>trashed</code> attributes will be set to false.</p>
 <h3 id="delete-filestrashfile-id">DELETE /files/trash/:file-id<a class="headerlink" href="#delete-filestrashfile-id" title="Permanent link">&para;</a></h3>
 <p>Destroy the file and make it unrecoverable (it will still be available in
