@@ -8058,11 +8058,6 @@
 <span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"custom"</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"tokenizer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filename_ngram"</span><span class="p">,</span>
 <span class="w">          </span><span class="nt">"filter"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lowercase"</span><span class="p">,</span><span class="w"> </span><span class="s2">"asciifolding"</span><span class="p">]</span>
-<span class="w">        </span><span class="p">},</span>
-<span class="w">        </span><span class="nt">"filename_search"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">          </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"custom"</span><span class="p">,</span>
-<span class="w">          </span><span class="nt">"tokenizer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standard"</span><span class="p">,</span>
-<span class="w">          </span><span class="nt">"filter"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"lowercase"</span><span class="p">,</span><span class="w"> </span><span class="s2">"asciifolding"</span><span class="p">]</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">      </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
@@ -8079,7 +8074,7 @@
 <span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span>
 <span class="w">        </span><span class="nt">"analyzer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filename_index"</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">"search_analyzer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filename_search"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"search_analyzer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filename_index"</span><span class="p">,</span>
 <span class="w">        </span><span class="nt">"fields"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">          </span><span class="nt">"prefix"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"search_as_you_type"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">          </span><span class="nt">"exact"</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keyword"</span><span class="p">,</span><span class="w"> </span><span class="nt">"normalizer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"LowercaseAscii"</span><span class="w"> </span><span class="p">}</span>
@@ -8113,6 +8108,9 @@
 </code></pre></div>
 <hr />
 <h2 id="2-query-time-permission-enforcement-via-native-terms-lookup">2. Query-Time Permission Enforcement via Native <code>terms</code> Lookup<a class="headerlink" href="#2-query-time-permission-enforcement-via-native-terms-lookup" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Superseded:</strong> <code>terms</code> lookups take a slot each in the node read queue and fail with 429 for users in many drives. The stack now sends the folder keys itself, see <a href="../008-adr-server-side-file-search-v2/#3-two-stage-permission-checking-via-cozy_share_scopes_v1--roaring-bitmaps">ADR 008 §3</a>.</p>
+</blockquote>
 <p>When user <code>inst_alice</code> executes <code>POST /files/search</code>:</p>
 <ol>
 <li><strong>Resolve Active Share IDs (~1 ms)</strong>: Query <code>cozy_share_scopes_v1</code> for documents where <code>active_member_principals</code> contains <code>inst_alice</code> (or her group IDs). Suppose this returns <code>["sharing_hr_drive_01"]</code>.</li>

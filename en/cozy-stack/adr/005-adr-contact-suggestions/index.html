@@ -8013,6 +8013,7 @@
 <h2 id="what-to-do-when-things-fail">What to do when things fail<a class="headerlink" href="#what-to-do-when-things-fail" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Calendar side service down or slow: on failure or after a 1-second timeout, the route falls back to the database search and logs it.</li>
+<li>Calendar side service finding nobody, as for a user whose domain it does not know (<a href="https://github.com/linagora/twake-calendar-side-service/issues/1671">#1671</a>): the route uses the database search too, without a log.</li>
 <li>Org instance unreachable: members should come back without an <code>id</code> and be shared by email. Currently, errors reading the org contacts can still fail suggestions or sharing; this fallback is incomplete.</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>

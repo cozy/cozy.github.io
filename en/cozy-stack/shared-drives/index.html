@@ -7142,6 +7142,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-sharingsdrivesidfile-idthumbnailssecretformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /sharings/drives/:id/:file-id/thumbnails/:secret/:format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#post-sharingsdrivesidarchive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8895,6 +8906,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-sharingsdrivesidfile-idthumbnailssecretformat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /sharings/drives/:id/:file-id/thumbnails/:secret/:format
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#post-sharingsdrivesidarchive" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9895,6 +9917,13 @@ sharing (<code>DELETE /sharings/:id/recipients/self</code>).</p>
 <h2 id="files-and-directories">Files and directories<a class="headerlink" href="#files-and-directories" title="Permanent link">&para;</a></h2>
 <p>Unless stated otherwise, a permission on the whole <code>io.cozy.files</code> doctype is
 required to use the following routes.</p>
+<p>The files and directories served by these routes, like the items of a shared
+drive in <code>GET /files/recents</code>, have their links under <code>/sharings/drives/:id/</code>
+(<code>links.self</code>, the thumbnail links, the links of the relationships), so that a
+member can use them as they are on their own instance. The link to the parent
+of the root of the drive is given to the owner only, as this parent is outside
+the drive. The links of the <code>referenced_by</code>, <code>contents</code> and
+<code>not_synchronized_on</code> relationships have no drive route yet.</p>
 <p>Authorization is resolved against the <strong>effective access</strong> of the target file
 or folder, not only the membership of the route&rsquo;s shared drive. The effective
 access combines every sharing scope applying to the target (the sharing of
@@ -9977,6 +10006,16 @@ See there for request and response examples</p>
 <h3 id="get-sharingsdrivesiddownloadssecretfake-name">GET /sharings/drives/:id/downloads/:secret/:fake-name<a class="headerlink" href="#get-sharingsdrivesiddownloadssecretfake-name" title="Permanent link">&para;</a></h3>
 <p>Download the file prepared by the <code>POST /sharings/drives/:id/downloads</code> call above. The <code>:fake-name</code> segment is ignored by the server — it exists solely so browsers use it as the suggested save-as filename.</p>
 <p>Does not require an <code>Authorization</code> header (the secret acts as the credential).</p>
+<h3 id="get-sharingsdrivesidfile-idthumbnailssecretformat">GET /sharings/drives/:id/:file-id/thumbnails/:secret/:format<a class="headerlink" href="#get-sharingsdrivesidfile-idthumbnailssecretformat" title="Permanent link">&para;</a></h3>
+<p>Serve a thumbnail of an image or a PDF of a shared drive. Identical call to
+<a href="../files/#get-filesfile-idthumbnailssecretformat"><code>GET /files/:file-id/thumbnails/:secret/:format</code></a>
+but over a shared drive: the link is the one given in the <code>links</code> of the file
+(<code>tiny</code>, <code>small</code>, <code>medium</code>, <code>large</code>) by the other routes of the drive.</p>
+<p>Does not require an <code>Authorization</code> header, so that a browser can load it as a
+plain image: the secret acts as the credential, and expires 10 minutes after
+its creation. The link should be treated as a capability. A request that
+reaches the owner with the token of a member is still checked against the
+effective read access of that member on the file.</p>
 <h3 id="post-sharingsdrivesidarchive">POST /sharings/drives/:id/archive<a class="headerlink" href="#post-sharingsdrivesidarchive" title="Permanent link">&para;</a></h3>
 <p>Create a temporary zip archive of multiple files and/or folders inside a shared drive. Works for both owners and recipients (including read-only recipients).</p>
 <p>This route is supported only for directory-root shared drives. File-root shared

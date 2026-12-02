@@ -6921,6 +6921,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#search-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#clean-clients" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8793,6 +8804,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#search-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#clean-clients" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9239,6 +9261,15 @@ its shared drives, and it deletes these rows when the items are destroyed. Its
 jobs are pushed by a trigger built in the stack, which gathers the changes of
 an instance for 10 seconds. It must be enabled on at least one process of the
 stack, as nothing else consumes these jobs.</p>
+<h2 id="search-index">search-index<a class="headerlink" href="#search-index" title="Permanent link">&para;</a></h2>
+<p>This worker is for the internal usage of the stack. It indexes the files and
+folders of an instance in OpenSearch, for the server-side file search: each job
+indexes the changes since the previous one, at most 500, and pushes another job
+when changes remain. Its jobs are pushed by a trigger built in the stack, which
+gathers the changes of <code>io.cozy.files</code> and <code>io.cozy.sharings</code> of an instance
+for 5 seconds. An instance gets this trigger when it is created on a stack where
+search is configured, or with <code>cozy-stack search enable</code> (see
+<a href="../admin/#file-search">admin</a>).</p>
 <h2 id="clean-clients">clean-clients<a class="headerlink" href="#clean-clients" title="Permanent link">&para;</a></h2>
 <p>This internal worker will delete unused OAuth clients. When an OAuth client is
 created, it has the pending flag set to true. When an access code is generated

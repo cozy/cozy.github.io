@@ -7835,6 +7835,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#5-code-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Code Layout
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7892,23 +7903,35 @@
 <p>Index each file and directory <strong>once</strong> in OpenSearch (<code>cozy_files_v1</code>), keyed by <code>resource_key</code> (<code>&lt;owner_instance_id&gt;:&lt;doc_id&gt;</code>).</p>
 <ul>
 <li>File records store <strong>only</strong> local/immediate attributes: <code>resource_key</code>, <code>owner_instance_id</code>, <code>doc_id</code>, <code>dir_id</code>, <code>scoped_dir_key</code> (<code>&lt;owner_instance_id&gt;:&lt;dir_id&gt;</code>), <code>type</code>, <code>name</code>, <code>mime</code>, <code>class</code>, <code>updated_at</code>, and <code>trashed</code>.</li>
+<li>For a folder, <code>scoped_dir_key</code> is the folder&rsquo;s own key (<code>&lt;owner_instance_id&gt;:&lt;doc_id&gt;</code>), not its parent&rsquo;s, so the root of a shared drive can be found by its members.</li>
+<li><code>name</code> uses the n-gram analyzer (<code>filename_index</code>) at index <strong>and</strong> search time. With the <code>standard</code> tokenizer at search time, a word longer than 4 letters is a single token that never matches the 3–4 letter grams, so it never matches <code>name</code>. The query must require most grams to match (<code>minimum_should_match</code>), to avoid matching any name that shares one gram.</li>
 <li><strong>Never store <code>path</code> (<code>Fullpath</code>) or recipient member lists on file documents in OpenSearch.</strong></li>
 </ul>
 <h3 id="3-two-stage-permission-checking-via-cozy_share_scopes_v1-roaring-bitmaps">3. Two-Stage Permission Checking via <code>cozy_share_scopes_v1</code> &amp; Roaring Bitmaps<a class="headerlink" href="#3-two-stage-permission-checking-via-cozy_share_scopes_v1-roaring-bitmaps" title="Permanent link">&para;</a></h3>
 <p>Maintain a second lightweight OpenSearch index (<code>cozy_share_scopes_v1</code>, or Redis cache) containing <strong>1 document per active sharing</strong> (<code>_id = sharing_id</code>):</p>
 <ul>
-<li>Stores <code>active_member_principals</code> (authorized instance IDs and group IDs) and <code>subtree_dir_keys</code> (the list of <code>&lt;owner_instance_id&gt;:&lt;dir_id&gt;</code> directory identifiers nested under that share&rsquo;s <code>RootID</code>).</li>
+<li>Stores <code>active_member_principals</code> (the domains of the members who accepted the drive), <code>read_only_principals</code> (those of them who cannot write, so that a folder in nested drives is given through a drive where the caller can write, as for the recents) and <code>subtree_dir_keys</code> (the list of <code>&lt;owner_instance_id&gt;:&lt;dir_id&gt;</code> directory identifiers nested under that share&rsquo;s <code>RootID</code>, the root included).</li>
 <li>At search time (<code>POST /files/search</code>), <code>cozy-stack</code>:
-  1. Resolves the caller&rsquo;s active <code>sharing_id</code>s from <code>cozy_share_scopes_v1</code> where <code>active_member_principals</code> matches the caller.
-  2. Queries <code>cozy_files_v1</code> using OpenSearch&rsquo;s <strong>Native <code>terms</code> Lookup</strong> (backed by Lucene Roaring Bitmaps) so only files owned by the caller or residing in an authorized <code>scoped_dir_key</code> are matched.
-  3. Reconstructs the relative visible path for the returned page (e.g., 20 hits) from the cached Directory Graph, stopping at the share&rsquo;s <code>RootID</code> so private parent directory names are never matched or leaked.</li>
+  1. Lists the caller&rsquo;s active shared drive sharings (recipient side) in CouchDB, and reads their scope docs with <strong>one <code>_mget</code></strong>.
+  2. Keeps only the scope docs whose <code>active_member_principals</code> contains the caller&rsquo;s domain.
+  3. Queries <code>cozy_files_v1</code> with the caller&rsquo;s own files (<code>owner_instance_id</code>) <strong>or</strong> <code>terms</code> filters on <code>scoped_dir_key</code> with the folder keys of the kept scope docs, one filter per chunk of 65,536 keys.
+  4. Reconstructs the relative visible path for the returned page (e.g., 20 hits) from the folders in CouchDB, stopping at the share&rsquo;s <code>RootID</code> so private parent directory names are never matched or leaked. Hits whose parent folder is in the trash are dropped there: trashing a folder does not update the files inside it.</li>
 </ul>
+<p>We do not use OpenSearch <code>terms</code> lookups (one per drive). We measured that each lookup takes a slot in the node&rsquo;s internal read queue (1,000 slots, shared by all searches): a user in ~1,000 drives always gets a 429, and a few heavy users searching at once can too.</p>
+<p>Instances of the stack cluster are found through the global CouchDB, even when another stack server serves them, so the paths of their drives are built without HTTP calls. The indices only hold the documents of the instances of the stack cluster: a drive owned outside of it has no hits until federated search is designed, and a hit whose owner is missing from the global CouchDB (a deleted instance) is dropped.</p>
 <h3 id="4-high-fanout-directory-defense-node_modules-git-and-50k-subfolder-trees">4. High-Fanout Directory Defense (<code>node_modules</code>, <code>.git</code>, and 50k+ Subfolder Trees)<a class="headerlink" href="#4-high-fanout-directory-defense-node_modules-git-and-50k-subfolder-trees" title="Permanent link">&para;</a></h3>
 <p>To prevent pathological directory trees (e.g., <code>node_modules</code> with 40,000 subdirectories) from exceeding OpenSearch <code>terms</code> limits or polluting search relevance:</p>
 <ol>
-<li><strong>Shallow-Index Vendor/VCS Artifacts</strong>: Index the root directory entry (<code>node_modules</code>, <code>.git</code>, <code>.venv</code>, <code>__pycache__</code>, <code>vendor</code>) itself, but skip recursive indexing of its transitive child directories and files.</li>
+<li><strong>Shallow-Index Dependency/VCS Artifacts</strong>: Index the root directory entry (<code>node_modules</code>, <code>.git</code>, <code>.venv</code>, <code>__pycache__</code>, <code>.next</code>) itself, but skip recursive indexing of its transitive child directories and files. <code>vendor</code> is not in the list: people also use it for their own documents (suppliers), which must stay searchable.</li>
 <li><strong>Depth/Fanout Anchor Coalescing (<code>scope_anchor_id</code>)</strong>: For legitimate deep directory trees exceeding depth 3 or 500 subdirectories, child directories inherit their ancestor&rsquo;s <code>scope_anchor_id</code> so <code>subtree_dir_keys</code> remains strictly bounded well below OpenSearch&rsquo;s 65,536 <code>terms</code> limit.</li>
 </ol>
+<h3 id="5-code-layout">5. Code Layout<a class="headerlink" href="#5-code-layout" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>pkg/opensearch</code>: a small OpenSearch client (plain <code>net/http</code>) and its <code>search</code> configuration.</li>
+<li><code>model/search</code>: search documents, share scopes, the indexer, the search query and the visible paths.</li>
+<li><code>worker/search</code>: the <code>search-index</code> job that follows the <code>io.cozy.files</code> and <code>io.cozy.sharings</code> changes.</li>
+<li><code>web/files</code>: the <code>POST /files/search</code> route.</li>
+</ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Zero Per-User Duplication</strong>: Storage scales with <code>O(F)</code> source files, not <code>O(F × U)</code>.</li>

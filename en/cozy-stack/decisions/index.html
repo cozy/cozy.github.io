@@ -7812,6 +7812,149 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-11-25-product-search-does-not-fold-names-stored-in-nfd-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-25, [Product] Search does not fold names stored in NFD yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-25-product-search-folds-only-the-common-two-letter-letters-before-the-n-grams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-25, [Product] Search folds only the common two-letter letters before the n-grams
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-25-product-recipients-find-the-file-of-a-single-file-drive-by-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-25, [Product] Recipients find the file of a single-file drive by search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-26-product-search-indexes-the-names-composed-nfc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26, [Product] Search indexes the names composed (NFC)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-26-architecture-search-uses-a-drives-scope-only-when-the-caller-holds-the-drive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26, [Architecture] Search uses a drive&rsquo;s scope only when the caller holds the drive
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-26-tech-search-matches-the-callers-own-files-by-the-instance-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26, [Tech] Search matches the caller&rsquo;s own files by the instance id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-27-tech-search-purges-a-deleted-instance-after-its-databases-without-retry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27, [Tech] Search purges a deleted instance after its databases, without retry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-27-tech-search-purges-in-background-opensearch-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27, [Tech] Search purges in background OpenSearch tasks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-27-tech-search-accepts-a-rare-duplicate-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27, [Tech] Search accepts a rare duplicate trigger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-27-tech-search-writes-a-scope-doc-without-checking-its-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27, [Tech] Search writes a scope doc without checking its owner
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-27-product-search-indexes-the-content-of-vendor-folders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27, [Product] Search indexes the content of vendor folders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-30-tech-a-search-reset-indexes-in-place-without-purge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-30, [Tech] A search reset indexes in place, without purge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Product] Contact suggestions search the databases when the calendar side service finds nobody
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7869,6 +8012,97 @@
 <li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5266#discussion_r4631076331">review comment</a></li>
 <li>Why: the indices only hold docs written by the instances of this stack cluster, so a missing owner is a deleted instance whose purge failed; its former members must not keep finding its file names.</li>
 <li>Scope: <code>model/search</code>, <code>POST /files/search</code>; drives of other stack clusters wait for the federated search.</li>
+</ul>
+<h2 id="2026-11-25-product-search-does-not-fold-names-stored-in-nfd-yet">2026-11-25, [Product] Search does not fold names stored in NFD yet<a class="headerlink" href="#2026-11-25-product-search-does-not-fold-names-stored-in-nfd-yet" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the search index folds accents only in names stored composed (NFC); a name stored decomposed (NFD) keeps its marks apart and a search inside its words can miss, until #5394 is done.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5273#discussion_r4681187611">review comment</a></li>
+<li>Why: the gap is older than the multilingual folding and also hits Latin names, so it gets its own change.</li>
+<li>Scope: <code>model/search</code>, the <code>cozy_files_v1</code> index.</li>
+</ul>
+<h2 id="2026-11-25-product-search-folds-only-the-common-two-letter-letters-before-the-n-grams">2026-11-25, [Product] Search folds only the common two-letter letters before the n-grams<a class="headerlink" href="#2026-11-25-product-search-folds-only-the-common-two-letter-letters-before-the-n-grams" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>filename_fold</code> expands <code>ß æ œ þ</code> before the names are cut in n-grams; rarer letters that <code>asciifolding</code> expands to two letters (<code>ﬁ</code>, <code>ĳ</code>, <code>ǆ</code>…) are folded after, so they match a whole word or its start but not a search starting inside the word.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5273#discussion_r4681187921">review comment</a></li>
+<li>Why: these letters are rare in file names and still match whole words through <code>name.prefix</code>.</li>
+<li>Scope: <code>model/search</code>, the <code>cozy_files_v1</code> index.</li>
+</ul>
+<h2 id="2026-11-25-product-recipients-find-the-file-of-a-single-file-drive-by-search">2026-11-25, [Product] Recipients find the file of a single-file drive by search<a class="headerlink" href="#2026-11-25-product-recipients-find-the-file-of-a-single-file-drive-by-search" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the scope doc of a single-file drive lists its file (<code>root_file_id</code>); the search matches it on <code>resource_key</code> and shows it without a path. The other files of its folder stay hidden.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5260#discussion_r4681694076">review comment</a></li>
+<li>Why: a recipient must find the files shared with them, and the parent folder of that file is not shared, so its folder key cannot be used.</li>
+<li>Scope: <code>model/search</code>, the <code>share_scopes_v1</code> and <code>files_v1</code> indices.</li>
+</ul>
+<h2 id="2026-11-26-product-search-indexes-the-names-composed-nfc">2026-11-26, [Product] Search indexes the names composed (NFC)<a class="headerlink" href="#2026-11-26-product-search-indexes-the-names-composed-nfc" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the stack composes (NFC) the names before indexing them and the queries before sending them, and keeps a name that differs from its NFC form, as stored, in <code>display_name</code>, which the hits return. Replaces &ldquo;Search does not fold names stored in NFD yet&rdquo;.</li>
+<li>Decided by: Anton Shepilov (author), #5394</li>
+<li>Why: NFC composes every script, Hangul and kana included, where dropping the combining marks in the char filter only covers some; the ICU plugin would be a new requirement on the OpenSearch cluster; and the hits keep the name as stored.</li>
+<li>Scope: <code>model/search</code>, the <code>files_v1</code> index.</li>
+</ul>
+<h2 id="2026-11-26-architecture-search-uses-a-drives-scope-only-when-the-caller-holds-the-drive">2026-11-26, [Architecture] Search uses a drive&rsquo;s scope only when the caller holds the drive<a class="headerlink" href="#2026-11-26-architecture-search-uses-a-drives-scope-only-when-the-caller-holds-the-drive" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the search reads the scope docs of the sharings that the caller holds (their ids from the CouchDB index, then one <code>_mget</code>), and keeps those whose owner still lists the caller. Replaces &ldquo;Search scopes list the member addresses until #5395&rdquo;.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5260#discussion_r4681654061">review comment</a>, #5395</li>
+<li>Why: a member can change its address without proof, so the owner&rsquo;s list alone does not show who may search a drive; ADR 008 describes these two steps. Only the ids are read: a scope doc exists only for an active drive and lists only the members who accepted it, while a query on <code>active</code> and <code>drive</code> read every sharing doc (45 ms for 200 drives in CouchDB, against 3 ms for the ids). So an inactive copy counts as held: its hits show file names but cannot be opened, as the drive routes answer 403. A revoked member finds the drive until the next index job of the owner. A member who claims the address of another instance and sends it a sharing request shows it names that this member can read, until the support of moved instances is removed. Reading the copies would add 23 ms for 200 drives, where the search takes 36 to 40 ms under the load test of #5409 (<a href="https://github.com/linagora/cozy-stack/pull/5401#discussion_r4738335027">review comment</a>).</li>
+<li>Scope: <code>model/search</code>, <code>POST /files/search</code>.</li>
+</ul>
+<h2 id="2026-11-26-tech-search-matches-the-callers-own-files-by-the-instance-id">2026-11-26, [Tech] Search matches the caller&rsquo;s own files by the instance id<a class="headerlink" href="#2026-11-26-tech-search-matches-the-callers-own-files-by-the-instance-id" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the file docs store the id of their instance in the global CouchDB (<code>owner_uid</code>), and the search matches the caller&rsquo;s own files on it instead of the domain. The purge of a destroyed instance stays best-effort.</li>
+<li>Decided by: Anton Shepilov (author), #5398, <a href="https://github.com/linagora/cozy-stack/pull/5259#discussion_r4682884488">review comment</a></li>
+<li>Why: the purge can fail or run before a last index job writes, and the domain of a destroyed instance can be reused; the instance id is new at each creation, so the new instance never sees the leftovers, whatever happens to the purge. The drive hits still match on keys built from the domain: the path check drops the leftover ones, except the file of a single-file drive that was at the root, as the root folder has the same id on every instance; only its former members see its name (<a href="https://github.com/linagora/cozy-stack/pull/5404#discussion_r4737651563">review comment</a>). The leftovers of a domain that is not reused stay in OpenSearch until something deletes them.</li>
+<li>Scope: <code>model/search</code>, the <code>files_v1</code> index, <code>POST /files/search</code>.</li>
+</ul>
+<h2 id="2026-11-27-tech-search-purges-a-deleted-instance-after-its-databases-without-retry">2026-11-27, [Tech] Search purges a deleted instance after its databases, without retry<a class="headerlink" href="#2026-11-27-tech-search-purges-a-deleted-instance-after-its-databases-without-retry" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>Destroy</code> removes the search documents of an instance after its CouchDB databases are deleted, and a failure is only logged: nothing retries it.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5266#discussion_r4717666580">review comment</a></li>
+<li>Why: an index job reads its checkpoint and the changes from CouchDB, so no new job can write after the purge; and a deletion that fails before the databases keeps the instance with its documents. A failed purge leaves documents that an instance created again with the domain finds, until #5398.</li>
+<li>Scope: <code>model/instance/lifecycle</code>, <code>model/search/purge</code>.</li>
+</ul>
+<h2 id="2026-11-27-tech-search-purges-in-background-opensearch-tasks">2026-11-27, [Tech] Search purges in background OpenSearch tasks<a class="headerlink" href="#2026-11-27-tech-search-purges-in-background-opensearch-tasks" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the purge starts one throttled <code>_delete_by_query</code> task per index (1000 documents per second), and does not wait for it.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5266#discussion_r4717669927">review comment</a></li>
+<li>Why: a synchronous delete grows with the instance and fails past the 10 s timeout of the client, and it ran unthrottled on indices shared by all the instances; the purge is best effort, so not seeing the failures of the tasks loses little.</li>
+<li>Scope: <code>model/search/purge</code>, <code>pkg/opensearch</code>.</li>
+</ul>
+<h2 id="2026-11-27-tech-search-accepts-a-rare-duplicate-trigger">2026-11-27, [Tech] Search accepts a rare duplicate trigger<a class="headerlink" href="#2026-11-27-tech-search-accepts-a-rare-duplicate-trigger" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>EnsureSearchTrigger</code> looks for the trigger by type and worker, and adds one when none is found, with no lock: two calls at the same time, or a CouchDB error while looking, can add a second trigger.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5267#discussion_r4718553019">review comment</a></li>
+<li>Why: the jobs of a duplicate find nothing left to index, as the index lock serializes them, so the data stays right; preventing it needs a lock or a fixed trigger id in the job scheduler, which is not worth it for a rollout command.</li>
+<li>Scope: <code>model/job</code>, <code>cozy-stack search enable</code>.</li>
+</ul>
+<h2 id="2026-11-27-tech-search-writes-a-scope-doc-without-checking-its-owner">2026-11-27, [Tech] Search writes a scope doc without checking its owner<a class="headerlink" href="#2026-11-27-tech-search-writes-a-scope-doc-without-checking-its-owner" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>UpsertScope</code> writes the scope doc of a drive on its sharing id without reading it first, unlike <code>DeleteScope</code>, which leaves the doc of another instance alone.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5268#discussion_r4718930880">review comment</a></li>
+<li>Why: only the owner of a drive writes its scope doc, and only a move gives two instances of the stack the same owned sharing; moving an instance is switched off, and its support will be removed.</li>
+<li>Scope: <code>model/search</code>, the <code>share_scopes_v1</code> index.</li>
+</ul>
+<h2 id="2026-11-27-product-search-indexes-the-content-of-vendor-folders">2026-11-27, [Product] Search indexes the content of vendor folders<a class="headerlink" href="#2026-11-27-product-search-indexes-the-content-of-vendor-folders" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the indexer skips the content of <code>node_modules</code>, <code>.git</code>, <code>.venv</code>, <code>__pycache__</code> and <code>.next</code>, but not of <code>vendor</code>, unlike the first list of ADR 008 §4.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5270#discussion_r4721974195">review comment</a></li>
+<li>Why: people also name a folder <code>vendor</code> for their own documents, such as those of their suppliers, and its content would be missing from search with nothing to tell them; the libraries of a code project in a <code>vendor</code> folder cost only index space and some noise.</li>
+<li>Scope: <code>model/search</code>, ADR 008 (#5262).</li>
+</ul>
+<h2 id="2026-11-30-tech-a-search-reset-indexes-in-place-without-purge">2026-11-30, [Tech] A search reset indexes in place, without purge<a class="headerlink" href="#2026-11-30-tech-a-search-reset-indexes-in-place-without-purge" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>Reset</code> drops the checkpoints of an instance and pushes a job, and does not delete its documents first.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5267#discussion_r4739476286">review comment</a></li>
+<li>Why: the feed read from its start also has the deleted files, so the job overwrites or deletes the documents; the purge is a background task, so it could delete files that the job had just indexed, and a failed one pushed no job. The document of a file that CouchDB has forgotten (no tombstone, as after a restored database) stays until the instance is destroyed.</li>
+<li>Scope: <code>model/search</code>, <code>cozy-stack search reset</code>.</li>
+</ul>
+<h2 id="2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody">2026-12-01, [Product] Contact suggestions search the databases when the calendar side service finds nobody<a class="headerlink" href="#2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>GET /contacts/suggest</code> searches people in the databases also when the calendar side service answers an empty list, and not only when the call fails.</li>
+<li>Decided by: Anton Shepilov, in an agent session on 2026-12-01</li>
+<li>Why: the service answers an empty list for a user whose domain it does not know (<a href="https://github.com/linagora/twake-calendar-side-service/issues/1671">twake-calendar-side-service#1671</a>), so nobody could be found; the cost is a scan of the contacts for a text that matches no one.</li>
+<li>Scope: <code>model/sharing/suggest.go</code>, ADR 005.</li>
 </ul>
 
 
