@@ -11449,7 +11449,8 @@ route is necessary to actually update the passphrase. See below.</p>
 <p>A <code>"force": true</code> parameter can be added in the JSON to force a passphrase on a
 Cozy where authentication by password is disabled and the vault is empty. It
 allows to use Cozy Pass when the authentication on the Cozy is delegated via
-OIDC. When forcing a password reset, you need to regenerate the</p>
+OIDC. Only Cozy Pass, the flagship app and the CLI can use it. When forcing a
+password reset, you need to regenerate the</p>
 <ul>
 <li>public and private keys</li>
 <li>encryption key</li>
@@ -11665,7 +11666,8 @@ error page with a 404 status code.</p>
 <p>No permissions are required to access this route, but the request needs to be
 made from an authenticated Web session or Webapp.</p>
 <h3 id="get-settingsinstance">GET /settings/instance<a class="headerlink" href="#get-settingsinstance" title="Permanent link">&para;</a></h3>
-<p>If the user is logged in, display all instance settings.</p>
+<p>If the user is logged in, display all instance settings. Any token of an app is
+accepted, but not a share code, nor the token of another member of a sharing.</p>
 <h4 id="request_18">Request<a class="headerlink" href="#request_18" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">GET</span> <span class="nn">/settings/instance</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Host</span><span class="o">:</span> <span class="l">alice.example.com</span>
@@ -12070,6 +12072,10 @@ order of decreasing priority):</p>
 </ul>
 <p>For a given flag, the stack takes the value from the source with the highest
 priority, and does not look at the other sources (no merge).</p>
+<p>In a string value, <code>{orgId}</code> is replaced by the organization ID of the instance:
+<code>https://chat-{orgId}.example.com</code> set on a context gives each organization its
+own URL. Without an organization ID made of letters, digits and inner hyphens
+only, the flag is dropped from the computed list.</p>
 <h3 id="get-settingsflags">GET /settings/flags<a class="headerlink" href="#get-settingsflags" title="Permanent link">&para;</a></h3>
 <p>This endpoint returns the computed list of feature flags for the given
 instance. It accepts an <code>include</code> parameter in the query string to see the

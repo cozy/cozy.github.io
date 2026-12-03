@@ -42,12 +42,13 @@ const Wallpaper = () => {
   }
 
   const handleWallpaperSelect = async wallpaper => {
-    setCurrentWallpaper(wallpaper.key)
-
     if (wallpaper.role === 'import') {
+      // Selected once the image is imported (the chooser may be cancelled)
       fileInputRef.current.click()
       return
     }
+
+    setCurrentWallpaper(wallpaper.key)
 
     await clearCustomWallpaper()
 
@@ -64,11 +65,17 @@ const Wallpaper = () => {
     setCurrentWallpaper('bg_twp_default')
   }
 
+  // An imported image is stored as a file, not as a link: take it into
+  // account, so that the Import card stays framed after a remount or reload.
   useEffect(() => {
-    const wallpaperKey = getCurrentWallpaperKey(data?.wallpaperLink, Wallpapers)
+    const wallpaperKey = getCurrentWallpaperKey(
+      data?.wallpaperLink,
+      Wallpapers,
+      Boolean(data?.binaryCustomWallpaper)
+    )
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCurrentWallpaper(wallpaperKey)
-  }, [data?.wallpaperLink])
+  }, [data?.wallpaperLink, data?.binaryCustomWallpaper])
 
   const containerClassName = cx(styles['wallpaperGrid'], 'u-m-1', 'u-mt-0', {
     [styles['wallpaperGrid--bottomSheet']]: isMobile

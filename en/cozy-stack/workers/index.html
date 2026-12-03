@@ -7037,6 +7037,45 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#allowed-actions-and-sync-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Allowed actions and sync clients
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Allowed actions and sync clients">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No unscanned or infected file on the computer of a Desktop user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8920,6 +8959,45 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#allowed-actions-and-sync-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Allowed actions and sync clients
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Allowed actions and sync clients">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No unscanned or infected file on the computer of a Desktop user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -9309,9 +9387,12 @@ file document with the scan result.</p>
 <ul>
 <li>When a file is created or its content is updated, the stack automatically
    schedules an antivirus scan job</li>
-<li>The file&rsquo;s <code>antivirus_scan.status</code> is immediately set to <code>pending</code></li>
+<li>The file&rsquo;s <code>antivirus_scan.status</code> is set to <code>pending</code> in the same write as
+   the new content, or to <code>skipped</code> if the file is larger than <code>max_file_size</code></li>
 <li>The worker retrieves the file, sends it to ClamAV for scanning</li>
-<li>The scan result is stored in the file document&rsquo;s <code>antivirus_scan</code> field</li>
+<li>The scan result is stored in the file document&rsquo;s <code>antivirus_scan</code> field (an
+   existing <code>skipped</code> status is not rewritten, but the notification is still
+   sent)</li>
 <li>If the file is infected, skipped, or an error occurs, a notification is sent
    to the user (if enabled)</li>
 </ul>
@@ -9329,6 +9410,112 @@ for a complete example.</p>
 <ul>
 <li>ClamAV daemon (<code>clamd</code>) must be running and accessible at the configured address</li>
 <li>The daemon should be configured with appropriate scan limits</li>
+</ul>
+<h3 id="allowed-actions-and-sync-clients">Allowed actions and sync clients<a class="headerlink" href="#allowed-actions-and-sync-clients" title="Permanent link">&para;</a></h3>
+<p>The <code>actions</code> setting lists, for each scan status, the actions allowed on a
+file: <code>download</code>, <code>share</code>, <code>preview</code> and <code>delete</code>. A configured <code>actions</code>
+replaces the defaults entirely, and a status missing from it allows every
+action. A file without <code>antivirus_scan</code> counts as <code>clean</code>. With the defaults,
+only <code>infected</code> forbids the download.</p>
+<p>When the download of a file is forbidden, the changes feeds
+(<code>GET /files/_changes</code>, the shared drives feeds and
+<code>GET /data/io.cozy.files/_changes</code>) hide it from the OAuth clients whose
+<code>client_kind</code> is <code>desktop</code>, so that they do not try to download a content that
+the stack would refuse with a <code>451 Unavailable For Legal Reasons</code>. The other
+clients, like the web and mobile apps, keep seeing it, to show its antivirus
+status:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>In the feed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In the trash, whatever its status</td>
+<td>kept as is</td>
+<td>only the download is forbidden, and trashing a file makes the clients download nothing</td>
+</tr>
+<tr>
+<td><code>pending</code></td>
+<td>left out</td>
+<td>every new content sets the file back to <code>pending</code>: a deleted entry would make the clients delete and download it again at each change</td>
+</tr>
+<tr>
+<td><code>skipped</code></td>
+<td>left out</td>
+<td>this status is written with the content, so the clients could never download it</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>left out</td>
+<td>the scan failed, which tells nothing of the content, and nothing scans it again: a deleted entry would make the clients remove their copy, even the one that uploaded the file</td>
+</tr>
+<tr>
+<td>Other status (<code>infected</code>…), when <code>pending</code> forbids <code>download</code></td>
+<td>left out</td>
+<td>the clients could not download the content before the verdict</td>
+</tr>
+<tr>
+<td>Other status, when <code>pending</code> allows <code>download</code></td>
+<td>replaced by a deleted entry</td>
+<td>the clients may have downloaded the content during the scan, and must remove it</td>
+</tr>
+</tbody>
+</table>
+<p>A left-out change lets the clients keep the previous version of the file they
+already have, if any. The client that uploaded the content of the file still
+gets the change: it already has this content, so it downloads nothing, and it
+needs the last revision of the file, which its next change of the file must
+name in <code>If-Match</code>.</p>
+<h4 id="no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user">No unscanned or infected file on the computer of a Desktop user<a class="headerlink" href="#no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user" title="Permanent link">&para;</a></h4>
+<p>Remove <code>download</code> from <code>pending</code>, <code>infected</code> and <code>error</code>. Remove it from
+<code>skipped</code> too if the files larger than <code>max_file_size</code> must not be
+synchronized, otherwise they reach the clients unscanned:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">contexts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">my-context</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">antivirus</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost:3310</span>
+<span class="w">      </span><span class="nt">max_file_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">104857600</span>
+<span class="w">      </span><span class="nt">actions</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">pending</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
+<span class="w">        </span><span class="nt">clean</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">download</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">share</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">preview</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
+<span class="w">        </span><span class="nt">infected</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
+<span class="w">        </span><span class="nt">error</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
+<span class="w">        </span><span class="nt">skipped</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
+</code></pre></div>
+<h4 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h4>
+<ul>
+<li>The feeds are filtered only with <code>include_docs=true</code>, as the status is read
+  from the documents.</li>
+<li>The files uploaded before the antivirus was enabled have no status, and count
+  as <code>clean</code>.</li>
+<li>A configuration change creates no revision: a copy already downloaded stays
+  on the computer until the next revision of the file, for example when
+  <code>pending</code> goes from allowing <code>download</code> to forbidding it.</li>
+<li>While a file is left out of the feeds, its renames and moves do not reach the
+  clients.</li>
+<li>A file whose scan failed (<code>error</code>) is never replaced by a deleted entry. When
+  <code>pending</code> allows <code>download</code>, a client may have downloaded the content during
+  the scan: this copy stays on the computer, unscanned, until the next content
+  of the file, since nothing scans an <code>error</code> file again. Forbidding <code>download</code>
+  for <code>pending</code>, as in the configuration above, avoids it.</li>
+<li>A Desktop client that has an older version of a file whose new content is left
+  out of its feed keeps the revision of that older version. Its next change of
+  this file (edit, rename, move or trash) is refused with a <code>412 Precondition
+  Failed</code>: Desktop retries it every minute and alerts the user, until the file
+  gets a content that the feeds show or the user gives up the change.</li>
 </ul>
 
 

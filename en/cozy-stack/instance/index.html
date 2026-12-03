@@ -8049,7 +8049,10 @@ anymore and has to wait to be unblocked.</p>
 reason of the blocking.</p>
 <p>Several pre-included reasons are included, but you can define your owns if needed. These reasons are:</p>
 <ul>
-<li><code>"LOGIN_FAILED"</code>: The instance was blocked because of too many login attempts</li>
+<li><code>"LOGIN_FAILED"</code>: The instance was blocked after 100 wrong 2FA passcodes in
+  30 days. Too many wrong passphrases, or 10 wrong 2FA passcodes in an hour,
+  only refuse the passphrase and the 2FA passcodes for one hour. <code>cozy-stack
+  instances modify --blocked=false</code> ends both blocks.</li>
 <li><code>"PAYMENT_FAILED"</code>: The instance waits for a payment to be done</li>
 <li><code>"UNKNOWN"</code>: The instance was blocked for an unknown reason</li>
 </ul>

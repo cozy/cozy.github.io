@@ -3643,6 +3643,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#filecollectionsearchq-options-promisedata-arrayobject-next-boolean-cursor-stringnull" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fileCollection.search(q, [options]) ⇒ Promise.&lt;{data: Array.&lt;object&gt;, next: boolean, cursor: (string|null)}&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#filecollectionfindreferencedbydocument-options-promisedata-included-meta-skip-next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11633,6 +11644,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#filecollectionsearchq-options-promisedata-arrayobject-next-boolean-cursor-stringnull" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fileCollection.search(q, [options]) ⇒ Promise.&lt;{data: Array.&lt;object&gt;, next: boolean, cursor: (string|null)}&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#filecollectionfindreferencedbydocument-options-promisedata-included-meta-skip-next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15585,6 +15607,7 @@ files associated to a specific document</p>
 <li><a href="#FileCollection+get">.get(id)</a> ⇒ <code>Object</code></li>
 <li><a href="#FileCollection+getAll">.getAll(ids)</a> ⇒ <code>Promise.&lt;{data, meta, execution_stats}&gt;</code></li>
 <li><a href="#FileCollection+find">.find(selector, options)</a> ⇒ <code>Promise.&lt;{data, meta, skip, next, bookmark, execution_stats}&gt;</code></li>
+<li><a href="#FileCollection+search">.search(q, [options])</a> ⇒ <code>Promise.&lt;{data: Array.&lt;object&gt;, next: boolean, cursor: (string|null)}&gt;</code></li>
 <li><a href="#FileCollection+findReferencedBy">.findReferencedBy(document, options)</a> ⇒ <code>Promise.&lt;{data, included, meta, skip, next}&gt;</code></li>
 <li><a href="#FileCollection+addReferencedBy">.addReferencedBy(document, documents)</a> ⇒ <code>Promise.&lt;{data, meta}&gt;</code></li>
 <li><a href="#FileCollection+removeReferencedBy">.removeReferencedBy(document, documents)</a> ⇒ <code>Promise.&lt;{data, meta}&gt;</code></li>
@@ -15743,6 +15766,49 @@ files associated to a specific document</p>
 <td>options</td>
 <td><a href="#MangoQueryOptions"><code>MangoQueryOptions</code></a></td>
 <td>The query options</td>
+</tr>
+</tbody>
+</table>
+<p><a name="FileCollection+search"></a></p>
+<h3 id="filecollectionsearchq-options-promisedata-arrayobject-next-boolean-cursor-stringnull">fileCollection.search(q, [options]) ⇒ <code>Promise.&lt;{data: Array.&lt;object&gt;, next: boolean, cursor: (string|null)}&gt;</code><a class="headerlink" href="#filecollectionsearchq-options-promisedata-arrayobject-next-boolean-cursor-stringnull" title="Permanent link">&para;</a></h3>
+<p>Searches the files and folders of the user, and those of the shared
+drives they are a member of, by their name.</p>
+<p>The hits have the <code>path</code> of the file or folder as the user sees it, and a
+<code>driveId</code> for the files of a shared drive.</p>
+<p><strong>Kind</strong>: instance method of <a href="#FileCollection"><code>FileCollection</code></a><br />
+<strong>Returns</strong>: <code>Promise.&lt;{data: Array.&lt;object&gt;, next: boolean, cursor: (string|null)}&gt;</code> - The hits, and the cursor of the next page<br />
+<strong>Throws</strong>:</p>
+<ul>
+<li><code>FetchError</code> 503 when the search is not configured on the stack, or fails</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>q</td>
+<td><code>string</code></td>
+<td>The searched text</td>
+</tr>
+<tr>
+<td>[options]</td>
+<td><code>object</code></td>
+<td>Search options</td>
+</tr>
+<tr>
+<td>[options.limit]</td>
+<td><code>number</code></td>
+<td>The maximal number of results</td>
+</tr>
+<tr>
+<td>[options.cursor]</td>
+<td><code>string</code></td>
+<td>The cursor of the page to fetch</td>
 </tr>
 </tbody>
 </table>

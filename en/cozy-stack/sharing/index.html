@@ -11559,7 +11559,10 @@ payload.</p>
 accept a sharing from them. This provides a more granular trust model:</p>
 <ul>
 <li><strong>First sharing</strong>: User manually accepts, sender&rsquo;s contact is automatically marked as trusted</li>
-<li><strong>Subsequent sharings</strong>: Automatically accepted because the contact is trusted</li>
+<li><strong>Subsequent sharings</strong>: Automatically accepted because the contact is trusted,
+  when they come from an instance from which a sharing of this contact has been
+  accepted. After a move, the first sharing from the new instance has to be
+  accepted manually</li>
 </ul>
 <p>Contact-based trust works independently of domain-based trust (and can be
 disabled via <code>sharing.auto_accept_trusted_contacts</code> or the corresponding
@@ -11577,7 +11580,9 @@ A member is considered trusted if <strong>any</strong> of these holds:
 - Their instance domain matches a configured trusted domain (domain-based trust)
 - Their instance has the same <code>OrgID</code> as the recipient (organization trust)
 - Their contact has been marked as trusted (contact-based trust)</p>
-<p>The contact&rsquo;s <code>trustedForSharing</code> field is set to <code>true</code> when a sharing is accepted.</p>
+<p>The contact&rsquo;s <code>trustedForSharing</code> field is set to <code>true</code> when a sharing is accepted,
+and the instance of the sender (scheme, host and port) is added to its
+<code>trustedInstances</code>.</p>
 <p>Organization trust needs <code>common_contacts</code> or <code>centralized_org_directory</code>, and the
 sender&rsquo;s instance on the same stack. Accepting a sharing from a member of the
 same organization writes no contact.</p>
@@ -12139,6 +12144,10 @@ that this recipient no longer wants to be part of the sharing.</p>
 </code></pre></div>
 <h3 id="post-sharingssharing-idrecipientsselfmoved">POST /sharings/:sharing-id/recipients/self/moved<a class="headerlink" href="#post-sharingssharing-idrecipientsselfmoved" title="Permanent link">&para;</a></h3>
 <p>This route can be used to inform that a Cozy has been moved to a new address.</p>
+<p>The owner of a shared drive refuses it with a <code>403 Forbidden</code>: the address of
+a member is not verified, and it is used to find the member in the other
+sharings. For the same reason, the owner of a shared drive does not learn a new
+address from a redirect or a <code>410 Gone</code> of the Cozy of a member.</p>
 <h4 id="request_25">Request<a class="headerlink" href="#request_25" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/sharings/ce8835a061d0ef68947afe69a0046722/recipients/self/moved</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Host</span><span class="o">:</span> <span class="l">bob.example.net</span>

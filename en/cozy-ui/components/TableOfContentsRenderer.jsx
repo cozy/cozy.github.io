@@ -13,6 +13,8 @@ import {
 } from 'cozy-ui/transpiled/react/hooks/useSetFlagshipUi/helpers'
 import CozyTheme from 'cozy-ui/transpiled/react/providers/CozyTheme'
 
+const THEME_TYPES = ['light', 'dark', 'contrast']
+
 const TableOfContents = props => {
   const deviceThemeType = useMediaQuery('(prefers-color-scheme: dark)')
     ? 'dark'
@@ -47,7 +49,10 @@ const TableOfContents = props => {
           variant="secondary"
           busy={themeType.busy}
           onClick={() => {
-            const newThemeType = themeType.value === 'light' ? 'dark' : 'light'
+            const newThemeType =
+              THEME_TYPES[
+                (THEME_TYPES.indexOf(themeType.value) + 1) % THEME_TYPES.length
+              ]
             SetThemeType({ value: newThemeType, busy: true })
             localStorage.setItem('ui-theme', newThemeType)
             window.location.reload()

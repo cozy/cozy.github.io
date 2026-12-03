@@ -7955,6 +7955,61 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-01-architecture-only-the-antivirus-worker-writes-a-verdict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Architecture] Only the antivirus worker writes a verdict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-01-product-antivirus-feeds-drop-files-whose-scan-failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Product] Antivirus feeds drop files whose scan failed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-01-product-only-desktop-clients-get-antivirus-filtered-feeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Product] Only Desktop clients get antivirus-filtered feeds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-product-the-uploader-of-a-blocked-file-keeps-its-left-out-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Product] The uploader of a blocked file keeps its left-out changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-tech-flags-take-the-organization-id-of-the-instance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Tech] Flags take the organization ID of the instance
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8103,6 +8158,41 @@
 <li>Decided by: Anton Shepilov, in an agent session on 2026-12-01</li>
 <li>Why: the service answers an empty list for a user whose domain it does not know (<a href="https://github.com/linagora/twake-calendar-side-service/issues/1671">twake-calendar-side-service#1671</a>), so nobody could be found; the cost is a scan of the contacts for a text that matches no one.</li>
 <li>Scope: <code>model/sharing/suggest.go</code>, ADR 005.</li>
+</ul>
+<h2 id="2026-12-01-architecture-only-the-antivirus-worker-writes-a-verdict">2026-12-01, [Architecture] Only the antivirus worker writes a verdict<a class="headerlink" href="#2026-12-01-architecture-only-the-antivirus-worker-writes-a-verdict" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a file write whose content is unchanged keeps the stored <code>antivirus_scan</code>, whatever the new doc carries; a new content gets <code>pending</code>, or <code>skipped</code> above <code>max_file_size</code>, in the same write; only the antivirus worker writes a verdict.</li>
+<li>Decided by: Anton Shepilov (reviewer), <a href="https://github.com/linagora/cozy-stack/pull/5352#discussion_r4669767890">review comment</a>, accepted by Erwan Guyader (author) in an agent session on 2026-12-01.</li>
+<li>Why: a doc built from the local one, as in a sharing upload, can carry the verdict of the previous content, which would mark unscanned bytes as clean.</li>
+<li>Scope: <code>vfs.SetAntivirusScan</code>, used by the CouchDB and sharing indexers, and <code>worker/antivirus</code>.</li>
+</ul>
+<h2 id="2026-12-01-product-antivirus-feeds-drop-files-whose-scan-failed">2026-12-01, [Product] Antivirus feeds drop files whose scan failed<a class="headerlink" href="#2026-12-01-product-antivirus-feeds-drop-files-whose-scan-failed" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a file whose download is forbidden and whose antivirus status is <code>error</code> is left out of the changes feeds, never replaced by a deleted entry; only <code>infected</code> gets a deleted entry, when <code>pending</code> allows the download.</li>
+<li>Decided by: Anton Shepilov (reviewer), <a href="https://github.com/linagora/cozy-stack/pull/5353#discussion_r4696401536">review comment</a>, accepted by Erwan Guyader (author) in an agent session on 2026-12-01.</li>
+<li>Why: <code>error</code> comes from a failed scan (ClamAV down or timing out), tells nothing of the content and is never scanned again, so a deleted entry would make Desktop trash every file uploaded during an outage, even on the uploading computer.</li>
+<li>Scope: <code>web/files</code> (<code>FilterAntivirusBlockedDocs</code>), <code>GET /files/_changes</code>, the shared drive feeds and <code>GET /data/io.cozy.files/_changes</code>.</li>
+</ul>
+<h2 id="2026-12-01-product-only-desktop-clients-get-antivirus-filtered-feeds">2026-12-01, [Product] Only Desktop clients get antivirus-filtered feeds<a class="headerlink" href="#2026-12-01-product-only-desktop-clients-get-antivirus-filtered-feeds" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the changes feeds hide the antivirus-blocked files only from the OAuth clients whose <code>client_kind</code> is <code>desktop</code>, as <a href="https://github.com/linagora/cozy-stack/pull/5354">#5354</a> does for <code>POST /files/_find</code>; the other clients, web and mobile apps included, keep seeing them.</li>
+<li>Decided by: Anton Shepilov (reviewer), <a href="https://github.com/linagora/cozy-stack/pull/5353#discussion_r4696401549">review comment</a>, accepted by Erwan Guyader (author) in an agent session on 2026-12-01.</li>
+<li>Why: the mobile apps replicate the shared drives through these feeds into PouchDB, and would delete an infected file from their local database instead of showing its antivirus status.</li>
+<li>Scope: <code>GET /files/_changes</code>, the shared drive feeds and <code>GET /data/io.cozy.files/_changes</code>.</li>
+</ul>
+<h2 id="2026-12-02-product-the-uploader-of-a-blocked-file-keeps-its-left-out-changes">2026-12-02, [Product] The uploader of a blocked file keeps its left-out changes<a class="headerlink" href="#2026-12-02-product-the-uploader-of-a-blocked-file-keeps-its-left-out-changes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a change that the antivirus filter leaves out of a changes feed is kept for the OAuth client named in <code>cozyMetadata.uploadedBy.oauthClient.id</code>; a change replaced by a deleted entry stays so for every client. A Desktop client that only had an older version keeps its stale revision, a limit listed in <code>docs/workers.md</code>.</li>
+<li>Decided by: Anton Shepilov (reviewer), <a href="https://github.com/linagora/cozy-stack/pull/5353#discussion_r4768043829">review comment</a>, accepted by Erwan Guyader (author) in an agent session on 2026-12-02.</li>
+<li>Why: Desktop names the revision of its upload in <code>If-Match</code>; without the verdict revision, its next change of the file gets a <code>412</code> that it retries forever with a user alert, while it already has the content and downloads nothing.</li>
+<li>Scope: <code>web/files</code> (<code>FilterAntivirusBlockedDocs</code>), the Desktop changes feeds.</li>
+</ul>
+<h2 id="2026-12-02-tech-flags-take-the-organization-id-of-the-instance">2026-12-02, [Tech] Flags take the organization ID of the instance<a class="headerlink" href="#2026-12-02-tech-flags-take-the-organization-id-of-the-instance" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>GetFlags</code> replaces <code>{orgId}</code> in string values by the organization ID of the instance, and drops the flag when that ID cannot be part of a host.</li>
+<li>Decided by: Quentin Valmori</li>
+<li>Why: a standalone app opens the URL held by its flag, and the chat of an organization has its own host; the URL follows from the organization, so one flag on the context covers every member without syncing a value per instance.</li>
+<li>Scope: <code>model/feature</code>, the flags read by the apps and by <code>client_url_flag</code> and <code>service_url_flag</code>.</li>
 </ul>
 
 

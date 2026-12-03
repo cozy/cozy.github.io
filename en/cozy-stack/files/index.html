@@ -11256,9 +11256,8 @@ The default limit is 30 entries.</p>
 <p>This endpoint returns the size taken by the files in a directory, including
 those in subdirectories.</p>
 <p>The <code>files_count</code> attribute is the number of files in the directory, including
-those in subdirectories (directories are not counted). If the directory has
-more than 10 000 subdirectories, only the first 10 000 are taken into account
-for <code>size</code> and <code>files_count</code>.</p>
+those in subdirectories (directories are not counted). The totals may be
+approximate if files are moved or changed while the request is running.</p>
 <h4 id="request_3">Request<a class="headerlink" href="#request_3" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">GET</span> <span class="nn">/files/fce1a6c0-dfc5-11e5-8d1a-1f854d4aaf81/size</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Accept</span><span class="o">:</span> <span class="l">application/vnd.api+json</span>
@@ -11400,6 +11399,7 @@ There are a few specificities:</p>
 <li>it is wrapped in the VFS lock to avoid seeing inconsistent results</li>
 <li>it automatically skips design docs</li>
 <li>if the requests is coming from an OAuth client, it excludes the files and directories that are in a not synchronized folder</li>
+<li>when the antivirus is enabled, and with <code>include_docs=true</code> only, it hides from the OAuth clients of kind <code>desktop</code> the files that the antivirus configuration forbids to download: such a file is either left out of the feed, or replaced by a deleted entry when a client may have downloaded it during the scan. A file in the trash is kept as is. See <a href="../workers/#allowed-actions-and-sync-clients">Allowed actions and sync clients</a> for the details and the known limits. <code>/data/io.cozy.files/_changes</code> applies the same rule.</li>
 <li>it only supports the options <code>since</code>, <code>limit</code>, and <code>include_docs</code> of CouchDB</li>
 <li>it has an option <code>fields</code> to only include those fields in the results</li>
 <li>it has an option <code>include_file_path</code> to add the <code>path</code> for files</li>

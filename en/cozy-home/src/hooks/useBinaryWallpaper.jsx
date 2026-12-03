@@ -170,7 +170,7 @@ const useBinaryWallpaper = () => {
 
   useEffect(() => {
     let mounted = true
-    ;(async () => {
+    void (async () => {
       // Try to hydrate from cache first to avoid flashes
       const hydrated = await loadFromCache()
       if (!mounted) return

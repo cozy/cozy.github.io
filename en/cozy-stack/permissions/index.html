@@ -9149,7 +9149,11 @@ some of them later. A <code>ttl</code> parameter can also be given to make the c
 expires after a delay (<a href="https://github.com/justincampbell/bigduration/blob/master/README.md">bigduration
 format</a>).</p>
 <p>If the <code>ttl</code> does not exceed 1 hour, it is possible to add a <code>tinycode=true</code>
-parameter to the query-string to have a shortcode of 6 digits.</p>
+parameter to the query-string to have a shortcode of 6 digits. It is
+refused if the permission no longer expires, or expires in more than one hour.
+After too many wrong codes in an hour, the 6-digit codes of the instance are
+refused with a <code>429 Too Many Requests</code> for one hour. The code of a deleted link
+counts as a wrong one, each time it is sent.</p>
 <p><strong>Note</strong>: it is only possible to create a strict subset of the permissions
 associated to the sent token.
 Rules on <code>io.cozy.files</code> that target documents by id are also accepted when

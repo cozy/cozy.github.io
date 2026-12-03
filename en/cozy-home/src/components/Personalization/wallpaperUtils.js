@@ -46,9 +46,19 @@ export const getWallpaperLabel = (wallpaper, t) => {
  *
  * @param {string} wallpaperLink - The wallpaper link.
  * @param {Array} wallpapers - The wallpapers array.
+ * @param {boolean} [hasCustomWallpaper] - Whether an imported image is the wallpaper.
  * @returns {string} The current wallpaper key.
  */
-export const getCurrentWallpaperKey = (wallpaperLink, wallpapers) => {
+export const getCurrentWallpaperKey = (
+  wallpaperLink,
+  wallpapers,
+  hasCustomWallpaper = false
+) => {
+  // An imported image is stored as a file, not as a link
+  if (hasCustomWallpaper) {
+    return 'bg_custom'
+  }
+
   if (!wallpaperLink) {
     return 'bg_twp_default'
   }

@@ -9944,7 +9944,8 @@ member:</p>
   item; a move (the <code>parent</code> relationship) additionally requires effective
   write on the destination folder;</li>
 <li><code>POST /sharings/drives/:id/:file-id/copy</code> requires effective read on the
-  source file and effective write on the destination folder;</li>
+  source file, which must be in the drive, and effective write on the
+  destination folder;</li>
 <li>open routes (<code>GET /sharings/drives/:id/notes/:file-id/open</code>, <code>GET
   /sharings/drives/:id/office/:file-id/open</code>, <code>GET
   /sharings/drives/:id/editor/:file-id/open</code>) require effective read on the
@@ -9956,15 +9957,15 @@ member:</p>
   effective write access opens the file in read-write mode (unless they
   explicitly pass <code>ReadOnly=true</code>); in that case the returned sharecode is
   minted from the nearest sharing scope that grants the effective write (e.g.
-  a nested drive), never from the drive whose route was called when that
-  drive only grants read: the share-interact permission set covers the whole
+  a nested drive), never from a scope above the drive whose route was called,
+  nor from this drive when it only grants read: the share-interact permission set covers the whole
   drive, and a code scoped beyond the member&rsquo;s effective write would let them
   write files they cannot write;</li>
 <li>trash routes (<code>POST</code>/<code>DELETE /sharings/drives/:id/trash/:file-id</code>) target
   files outside every sharing scope: restore and destroy require effective
   write on the folder the file would be restored to (or on its first
   existing ancestor when the original folder hierarchy was deleted, as the
-  restore recreates it there);</li>
+  restore recreates it there), and this folder must be in the drive;</li>
 <li>temporary download links (<code>POST /sharings/drives/:id/downloads</code> and <code>POST
   /sharings/drives/:id/archive</code>) require effective read on every target
   before minting the link. A target outside every sharing scope of the
@@ -10187,9 +10188,8 @@ note, its images are included.</p>
 <p>This endpoint returns the size taken by the files in a directory inside a shared
 drive, including those in subdirectories.</p>
 <p>The <code>files_count</code> attribute is the number of files in the directory, including
-those in subdirectories (directories are not counted). If the directory has
-more than 10 000 subdirectories, only the first 10 000 are taken into account
-for <code>size</code> and <code>files_count</code>.</p>
+those in subdirectories (directories are not counted). The totals may be
+approximate if files are moved or changed while the request is running.</p>
 <p>This route is supported only for directory-root shared drives. File-root shared
 drives return <code>422 Unprocessable Entity</code>.</p>
 <h4 id="request_5">Request<a class="headerlink" href="#request_5" title="Permanent link">&para;</a></h4>
@@ -10608,7 +10608,7 @@ drives return <code>422 Unprocessable Entity</code>.</p>
 <h3 id="get-sharingsdrivesidnotesfile-idopen">GET /sharings/drives/:id/notes/:file-id/open<a class="headerlink" href="#get-sharingsdrivesidnotesfile-idopen" title="Permanent link">&para;</a></h3>
 <p>Return the parameters to build the URL where the note can be opened.
 Identical to <a href="../notes/#get-notesidopen"><code>GET /notes/:file-id/open</code></a>.</p>
-<p>Drive tokens (share-interact) are checked against the member&rsquo;s effective read access on the target; a target outside every sharing scope of the caller is answered <code>404 Not Found</code>. The opening is forced read-only (the sharecode resolves to a <code>share-preview</code> permission) when the member lacks effective write access on the target. Otherwise the sharecode is minted from the nearest sharing scope that grants the effective write.</p>
+<p>Drive tokens (share-interact) are checked against the member&rsquo;s effective read access on the target; a target outside every sharing scope of the caller is answered <code>404 Not Found</code>. The opening is forced read-only (the sharecode resolves to a <code>share-preview</code> permission) when the member lacks effective write access on the target. Otherwise the sharecode is minted from the nearest sharing scope that grants the effective write, at or below the root of the drive of the route.</p>
 <h2 id="office">Office<a class="headerlink" href="#office" title="Permanent link">&para;</a></h2>
 <h3 id="get-sharingsdrivesidofficefile-idopen">GET /sharings/drives/:id/office/:file-id/open<a class="headerlink" href="#get-sharingsdrivesidofficefile-idopen" title="Permanent link">&para;</a></h3>
 <p>Returns the parameters to open an office document. Identical to
