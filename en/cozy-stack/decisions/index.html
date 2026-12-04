@@ -7945,6 +7945,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-11-30-tech-search-takes-a-list-of-opensearch-nodes-with-its-own-failover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-30, [Tech] Search takes a list of OpenSearch nodes, with its own failover
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8004,6 +8015,116 @@
     <span class="md-ellipsis">
       
         2026-12-02, [Tech] Flags take the organization ID of the instance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-product-shortcuts-refuse-only-the-script-schemes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Product] Shortcuts refuse only the script schemes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-product-old-versions-are-checked-with-their-own-antivirus-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Product] Old versions are checked with their own antivirus status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-infra-the-default-config-certifies-the-twake-drive-app-on-ios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Infra] The default config certifies the Twake Drive app on iOS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-infra-pending-the-android-certification-of-the-twake-drive-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Infra] Pending: the Android certification of the Twake Drive app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-product-the-sharing-discovery-form-handles-twakeapp-as-a-flat-domain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Product] The sharing discovery form handles twake.app as a flat domain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-01-architecture-applicative-accounts-go-through-a-stack-proxy-to-ldap-rest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Architecture] Applicative accounts go through a stack proxy to LDAP-REST
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-architecture-the-applicative-accounts-proxy-hides-the-failures-of-ldap-rest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Architecture] The applicative accounts proxy hides the failures of LDAP-REST
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-architecture-the-applicative-accounts-proxy-finds-the-owner-by-the-instance-email" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Architecture] The applicative accounts proxy finds the owner by the instance email
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-product-the-email-cannot-be-changed-in-a-context-with-applicative-accounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Product] The email cannot be changed in a context with applicative accounts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-03-architecture-a-profile-update-keeps-the-email-of-the-applicative-accounts-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-03, [Architecture] A profile update keeps the email of the applicative accounts owner
       
     </span>
   </a>
@@ -8152,6 +8273,13 @@
 <li>Why: the feed read from its start also has the deleted files, so the job overwrites or deletes the documents; the purge is a background task, so it could delete files that the job had just indexed, and a failed one pushed no job. The document of a file that CouchDB has forgotten (no tombstone, as after a restored database) stays until the instance is destroyed.</li>
 <li>Scope: <code>model/search</code>, <code>cozy-stack search reset</code>.</li>
 </ul>
+<h2 id="2026-11-30-tech-search-takes-a-list-of-opensearch-nodes-with-its-own-failover">2026-11-30, [Tech] Search takes a list of OpenSearch nodes, with its own failover<a class="headerlink" href="#2026-11-30-tech-search-takes-a-list-of-opensearch-nodes-with-its-own-failover" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>search.opensearch.url</code> takes several URLs, as a list or separated by commas; a stack process sends the requests to the nodes in turn, and skips a node that fails for 1 minute, doubled at each new failure up to 30 minutes, as the official Go client does: a skipped node is only tried when the other nodes cannot be reached. When its time is over, it is in turn again, and taken back once an answer from it is read; a connection lost while reading is a failure, and an older answer does not clear a newer failure. A request is only tried on the next node when no connection to it could be opened (DNS, dial, proxy or TLS), the dial taking at most 2 s (DNS lookup included); redirects are not followed, as a failed one would hide a request that was sent. In a list of comma-separated URLs, a comma not followed by <code>http://</code> or <code>https://</code> stays in its URL, as older configs had one URL.</li>
+<li>Decided by: Anton Shepilov (author)</li>
+<li>Why: a DNS name with all the addresses makes many searches wait 5 to 10 s or time out while a host is silent (measured); the official Go client adds the AWS SDK modules and background health checks, and by default sends a write again after a dropped connection. In turn, and not one node per process, so that a node that comes back gets its share of the requests again. A node that accepts the connections but does not answer costs one 10 s timeout, and an answer with an error (502, 503) does not skip the node.</li>
+<li>Scope: <code>pkg/opensearch</code>, <code>search</code> config.</li>
+</ul>
 <h2 id="2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody">2026-12-01, [Product] Contact suggestions search the databases when the calendar side service finds nobody<a class="headerlink" href="#2026-12-01-product-contact-suggestions-search-the-databases-when-the-calendar-side-service-finds-nobody" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Decision: <code>GET /contacts/suggest</code> searches people in the databases also when the calendar side service answers an empty list, and not only when the call fails.</li>
@@ -8193,6 +8321,76 @@
 <li>Decided by: Quentin Valmori</li>
 <li>Why: a standalone app opens the URL held by its flag, and the chat of an organization has its own host; the URL follows from the organization, so one flag on the context covers every member without syncing a value per instance.</li>
 <li>Scope: <code>model/feature</code>, the flags read by the apps and by <code>client_url_flag</code> and <code>service_url_flag</code>.</li>
+</ul>
+<h2 id="2026-12-02-product-shortcuts-refuse-only-the-script-schemes">2026-12-02, [Product] Shortcuts refuse only the script schemes<a class="headerlink" href="#2026-12-02-product-shortcuts-refuse-only-the-script-schemes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a shortcut URL is refused when its scheme is <code>javascript</code>, <code>data</code> or <code>vbscript</code>, read as browsers do (without tabs and newlines, after the leading spaces and control characters); any other URL is kept, even one that <code>url.Parse</code> refuses.</li>
+<li>Decided by: agent (<a href="https://github.com/linagora/cozy-stack/issues/5486">#5486</a>), and Anton Shepilov (reviewer) for the URLs that do not parse (<a href="https://github.com/linagora/cozy-stack/pull/5502#discussion_r4773543652">review comment</a>), to be confirmed by the cozy-stack maintainer who reviews the PR.</li>
+<li>Why: the <code>.url</code> files synced from Windows can point to <code>file:</code>, <code>mailto:</code> or <code>smb:</code>, and safe URLs such as <code>https://example.com/50%-off</code> do not parse.</li>
+<li>Scope: <code>pkg/shortcut</code> (<code>CheckURL</code>), <code>POST /shortcuts</code>, <code>GET /shortcuts/:id</code>, the sharing shortcuts.</li>
+</ul>
+<h2 id="2026-12-02-product-old-versions-are-checked-with-their-own-antivirus-status">2026-12-02, [Product] Old versions are checked with their own antivirus status<a class="headerlink" href="#2026-12-02-product-old-versions-are-checked-with-their-own-antivirus-status" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a version keeps the <code>antivirus_scan</code> of its file when it is saved, and the version downloads check that status; a version saved before had no status keeps the check on the current content; a verdict for a content replaced during its scan goes to the versions with the scanned <code>md5sum</code>.</li>
+<li>Decided by: agent (<a href="https://github.com/linagora/cozy-stack/issues/5477">#5477</a>), and Anton Shepilov (reviewer) for the versions without a status and the replaced content (<a href="https://github.com/linagora/cozy-stack/pull/5497#discussion_r4773542990">review comment</a>, <a href="https://github.com/linagora/cozy-stack/pull/5497#discussion_r4773542998">review comment</a>).</li>
+<li>Why: the bytes of an infected file stayed downloadable from its old version once the file was overwritten with a clean content.</li>
+<li>Scope: <code>vfs.NewVersion</code>, the version downloads of <code>web/files</code>, <code>worker/antivirus</code>.</li>
+</ul>
+<h2 id="2026-12-02-infra-the-default-config-certifies-the-twake-drive-app-on-ios">2026-12-02, [Infra] The default config certifies the Twake Drive app on iOS<a class="headerlink" href="#2026-12-02-infra-the-default-config-certifies-the-twake-drive-app-on-ios" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>flagship.apple_app_ids</code> lists <code>KUT463DS29.com.linagora.twakedrive</code> by default, next to the Cozy apps, so that the app recommended by the install page passes the App Attest certification.</li>
+<li>Decided by: Erwan Guyader, in an agent session reviewing <a href="https://github.com/linagora/cozy-stack/pull/5472">#5472</a> on 2026-12-02.</li>
+<li>Why: since #5472 the install page sends users to Twake Drive, which a default config only accepted after the code sent by mail.</li>
+<li>Scope: <code>cmd/serve.go</code>, <code>cozy.example.yaml</code>, iOS only.</li>
+</ul>
+<h2 id="2026-12-02-infra-pending-the-android-certification-of-the-twake-drive-app">2026-12-02, [Infra] Pending: the Android certification of the Twake Drive app<a class="headerlink" href="#2026-12-02-infra-pending-the-android-certification-of-the-twake-drive-app" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Options: add <code>com.linagora.twakedrive</code>, the digest of its Play signing certificate and the Play Integrity keys of its Google Cloud project to the default <code>flagship</code> config; or leave them to the config of each deployment.</li>
+<li>Decided by: to be decided by the Twake Drive mobile maintainers with a cozy-stack maintainer; raised by Erwan Guyader on 2026-12-02 while reviewing <a href="https://github.com/linagora/cozy-stack/pull/5472">#5472</a>.</li>
+<li>Why: the stack checks all four values, and the digest and the keys are not published anywhere it can read them.</li>
+<li>Scope: <code>cmd/serve.go</code>, <code>cozy.example.yaml</code>, Android only.</li>
+</ul>
+<h2 id="2026-12-02-product-the-sharing-discovery-form-handles-twakeapp-as-a-flat-domain">2026-12-02, [Product] The sharing discovery form handles twake.app as a flat domain<a class="headerlink" href="#2026-12-02-product-the-sharing-discovery-form-handles-twakeapp-as-a-flat-domain" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>consts.KnownFlatDomains</code> lists <code>twake.app</code>, so an address typed as <code>alice-drive</code> or <code>alice-drive.twake.app</code> on the discovery form becomes <code>alice.twake.app</code>.</li>
+<li>Decided by: Erwan Guyader, in an agent session reviewing <a href="https://github.com/linagora/cozy-stack/pull/5472">#5472</a> on 2026-12-02.</li>
+<li>Why: twake.app instances are <code>&lt;slug&gt;.twake.app</code> with a slug of letters and digits, and their apps are <code>&lt;slug&gt;-&lt;app&gt;.twake.app</code>, so the part after the dash is always an app.</li>
+<li>Scope: <code>ClearAppInURL</code> in <code>web/sharings</code>, the only user of the list.</li>
+</ul>
+<h2 id="2026-12-01-architecture-applicative-accounts-go-through-a-stack-proxy-to-ldap-rest">2026-12-01, [Architecture] Applicative accounts go through a stack proxy to LDAP-REST<a class="headerlink" href="#2026-12-01-architecture-applicative-accounts-go-through-a-stack-proxy-to-ldap-rest" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>/settings/app-accounts</code> forwards the list, creation and revocation of the applicative accounts to LDAP-REST for the instance owner, signed with HMAC, for the Settings app only and behind the <code>settings.applicative-accounts.enabled</code> flag. The stack stores nothing about them.</li>
+<li>Decided by: Quentin Valmori and Anton Shepilov, <a href="../adr/011-adr-applicative-accounts-proxy/">ADR 011</a> and <a href="https://github.com/linagora/cozy-settings/issues/925#issuecomment-7305845734">linagora/cozy-settings#925</a>.</li>
+<li>Why: Settings is already authenticated against the stack, which reads these accounts anyway for WebDAV.</li>
+<li>Scope: <code>web/settings</code>, <code>model/appaccount</code>, <code>app_accounts</code> configuration per context.</li>
+</ul>
+<h2 id="2026-12-02-architecture-the-applicative-accounts-proxy-hides-the-failures-of-ldap-rest">2026-12-02, [Architecture] The applicative accounts proxy hides the failures of LDAP-REST<a class="headerlink" href="#2026-12-02-architecture-the-applicative-accounts-proxy-hides-the-failures-of-ldap-rest" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the proxy returns the status and body of LDAP-REST as is, except a <code>401</code> or a <code>5xx</code> of LDAP-REST, which it answers with <code>502 Bad Gateway</code>.</li>
+<li>Decided by: Julien Ficheux, in an agent session on 2026-12-02 (<a href="https://github.com/linagora/cozy-stack/pull/5491">#5491</a>).</li>
+<li>Why: a <code>401</code> of LDAP-REST means a wrong stack credential, which the client would take for an expired session of the user.</li>
+<li>Scope: <code>/settings/app-accounts</code> routes.</li>
+</ul>
+<h2 id="2026-12-02-architecture-the-applicative-accounts-proxy-finds-the-owner-by-the-instance-email">2026-12-02, [Architecture] The applicative accounts proxy finds the owner by the instance email<a class="headerlink" href="#2026-12-02-architecture-the-applicative-accounts-proxy-finds-the-owner-by-the-instance-email" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the LDAP-REST <code>:user</code> is <code>Instance.Email</code>, not the email of the settings document that ADR 011 names (<code>SettingsEMail</code>). An instance without it gets <code>404 Not Found</code>.</li>
+<li>Decided by: Julien Ficheux, plan approved in an agent session on 2026-12-02 (<a href="https://github.com/linagora/cozy-stack/pull/5491">#5491</a>).</li>
+<li>Why: <code>Instance.Email</code> is unique across instances, the settings email is not.</li>
+<li>Scope: <code>model/appaccount</code>.</li>
+</ul>
+<h2 id="2026-12-02-product-the-email-cannot-be-changed-in-a-context-with-applicative-accounts">2026-12-02, [Product] The email cannot be changed in a context with applicative accounts<a class="headerlink" href="#2026-12-02-product-the-email-cannot-be-changed-in-a-context-with-applicative-accounts" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>POST /settings/email</code>, <code>POST /settings/email/resend</code> and <code>GET /settings/email/confirm</code> answer <code>403 Forbidden</code> when the context has an <code>app_accounts</code> configuration or is signup-managed: a pending change cannot be resent or confirmed either.</li>
+<li>Decided by: Julien Ficheux, in an agent session on 2026-12-02 (<a href="https://github.com/linagora/cozy-stack/pull/5491">#5491</a>).</li>
+<li>Why: the instance email names the owner of the applicative accounts in the directory, so a user who changes it reaches the accounts of someone else.</li>
+<li>Scope: <code>web/settings</code>, contexts with <code>app_accounts</code>.</li>
+</ul>
+<h2 id="2026-12-03-architecture-a-profile-update-keeps-the-email-of-the-applicative-accounts-owner">2026-12-03, [Architecture] A profile update keeps the email of the applicative accounts owner<a class="headerlink" href="#2026-12-03-architecture-a-profile-update-keeps-the-email-of-the-applicative-accounts-owner" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: in a context with <code>app_accounts</code>, a profile update does not copy the settings email into <code>Instance.Email</code>; only an explicit change from an admin or the cloudery (the <code>Email</code> or <code>FromCloudery</code> options of <code>lifecycle.Patch</code>) moves it.</li>
+<li>Decided by: Julien Ficheux, in an agent session on 2026-12-03, on a <a href="https://github.com/linagora/cozy-stack/pull/5491#discussion_r4782736920">review comment</a> of Anton Shepilov.</li>
+<li>Why: the instance email names the owner of the applicative accounts in the directory, so bringing back a drifted email on an unrelated update would silently switch the accounts the user manages.</li>
+<li>Scope: <code>model/instance/lifecycle</code> (<code>Patch</code>), contexts with <code>app_accounts</code>.</li>
 </ul>
 
 

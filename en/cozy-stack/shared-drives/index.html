@@ -9877,7 +9877,12 @@ and add them later.</p>
 <tr>
 <td>400</td>
 <td>Bad Request</td>
-<td>Invalid request: missing all of <code>folder_id</code>, <code>file_id</code>, and <code>name</code>, conflicting attributes, invalid root type, system folder, trashed root, or invalid <code>name</code></td>
+<td>Invalid request: missing all of <code>folder_id</code>, <code>file_id</code>, and <code>name</code>, conflicting attributes, invalid root type, system folder, or trashed root</td>
+</tr>
+<tr>
+<td>422</td>
+<td>Unprocessable Entity</td>
+<td>Invalid <code>name</code>: <code>.</code>, <code>..</code>, or a name with a <code>/</code> or another forbidden character</td>
 </tr>
 </tbody>
 </table>

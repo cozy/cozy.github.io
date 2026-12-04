@@ -11467,6 +11467,11 @@ in the <code>links</code>, useful to paginate (following the <a href="../http-ap
 pagination</a>). On the last page, there won&rsquo;t be a
 <code>links.next</code>.</p>
 <p>It is possible to pass a <code>execution_stats</code> parameter to get some information about the query execution. See <a href="https://docs.couchdb.org/en/stable/api/database/find.html#execution-statistics">here</a> for more details.</p>
+<p>For an OAuth client with <code>client_kind: "desktop"</code>, the files that the
+<a href="../workers/#allowed-actions-and-sync-clients">antivirus configuration</a>
+forbids to download are left out of the results, except in the trash and for
+the client that uploaded them. A page can then hold fewer files than <code>limit</code>
+and still have a <code>links.next</code>.</p>
 <h3 id="request_6">Request<a class="headerlink" href="#request_6" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/files/_find</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>
@@ -12561,6 +12566,10 @@ the <code>files</code> array).</p>
 <code>pages</code> argument: it&rsquo;s an array of objects, with <code>id</code> the file identifier of
 the PDF file, and <code>page</code> the page number (1 is the first page).</p>
 <p>The generated archive is temporary and is not persisted.</p>
+<p>When the antivirus is enabled, a file given in the request that can&rsquo;t be
+downloaded because of its antivirus status makes the request fail with a 451
+status code. A file found inside a requested directory that can&rsquo;t be
+downloaded for the same reason is left out of the archive.</p>
 <h4 id="request_18">Request<a class="headerlink" href="#request_18" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/files/archive</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/vnd.api+json</span>

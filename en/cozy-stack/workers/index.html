@@ -9396,6 +9396,11 @@ file document with the scan result.</p>
 <li>If the file is infected, skipped, or an error occurs, a notification is sent
    to the user (if enabled)</li>
 </ul>
+<p>A file keeps the <code>pending</code> status forever when its scan job never writes a
+verdict, e.g. when the job was lost or failed on all its attempts. The
+<code>cozy-stack fix antivirus-pending &lt;domain&gt;</code> command pushes a new scan for these
+files (see <code>POST /instances/:domain/fixers/antivirus-pending</code> in the
+<a href="../admin/">admin documentation</a>).</p>
 <h3 id="job-arguments_2">Job arguments<a class="headerlink" href="#job-arguments_2" title="Permanent link">&para;</a></h3>
 <p>The worker expects a single argument:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -9470,6 +9475,13 @@ already have, if any. The client that uploaded the content of the file still
 gets the change: it already has this content, so it downloads nothing, and it
 needs the last revision of the file, which its next change of the file must
 name in <code>If-Match</code>.</p>
+<p><code>POST /files/_find</code> also leaves these files out, except in the trash, but only
+for the OAuth clients with <code>client_kind: "desktop"</code>: Desktop lists with it the
+directories it does not know yet, while the web apps show the antivirus status
+of the files. A listing tells no deletion, so there is no deleted entry. As in
+the feeds, the client that uploaded a file keeps seeing it: Desktop lists the
+directories it re-includes in its sync, whose files may still be on the disk,
+and would upload a missing one again as a conflicting copy.</p>
 <h4 id="no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user">No unscanned or infected file on the computer of a Desktop user<a class="headerlink" href="#no-unscanned-or-infected-file-on-the-computer-of-a-desktop-user" title="Permanent link">&para;</a></h4>
 <p>Remove <code>download</code> from <code>pending</code>, <code>infected</code> and <code>error</code>. Remove it from
 <code>skipped</code> too if the files larger than <code>max_file_size</code> must not be

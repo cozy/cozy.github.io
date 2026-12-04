@@ -1,15 +1,13 @@
-import cx from 'classnames'
 import React, { useState } from 'react'
-import { Navigate, Outlet, Route, useLocation } from 'react-router-dom'
+import { Navigate, Route } from 'react-router-dom'
 
-import { BarCenter, BarComponent, BarProvider } from 'cozy-bar'
+import { BarComponent, BarProvider } from 'cozy-bar'
 import { useQuery } from 'cozy-client'
 import { isFlagshipApp } from 'cozy-device-helper'
 import flag from 'cozy-flags'
 import { useWebviewIntent } from 'cozy-intent'
 import minilog from 'cozy-minilog'
-import { AssistantView, SearchDialog } from 'cozy-search'
-import BarTitle from 'cozy-ui/transpiled/react/BarTitle'
+import { SearchDialog } from 'cozy-search'
 import { Layout } from 'cozy-ui/transpiled/react/Layout'
 import Spinner from 'cozy-ui/transpiled/react/Spinner'
 import useBreakpoints from 'cozy-ui/transpiled/react/providers/Breakpoints'
@@ -17,6 +15,7 @@ import useBreakpoints from 'cozy-ui/transpiled/react/providers/Breakpoints'
 import ReloadFocus from './ReloadFocus'
 
 import { AssistantMobileWrapper } from '@/components/Assistant/AssistantMobileWrapper'
+import AssistantRedirect from '@/components/AssistantRedirect'
 import { BackgroundContainer } from '@/components/BackgroundContainer'
 import BackupNotification from '@/components/BackupNotification/BackupNotification'
 import DefaultRedirectionSnackbar from '@/components/DefaultRedirectionSnackbar/DefaultRedirectionSnackbar'
@@ -41,20 +40,16 @@ import {
 } from '@/queries'
 
 import '../flags'
-import styles from '../styles/app.styl'
 
 import IconCozyHome from '@/components/Icons/IconCozyHome'
 import WorkplaceText from '@/components/Icons/WorkplaceText'
 
-import { Ai, AiText, Sprite } from '@linagora/twake-icons'
-
-const ASSISTANT_APP_NAME = 'AI'
+import { Sprite } from '@linagora/twake-icons'
 
 window.flag = window.flag || flag
 window.minilog = minilog
 
 const App = () => {
-  const { pathname } = useLocation()
   const { isMobile } = useBreakpoints()
   const [contentWrapper, setContentWrapper] = useState(undefined)
 
@@ -112,56 +107,31 @@ const App = () => {
     setDidInit(true)
   }
 
-  const isNewAssistantView = pathname.startsWith('/connected/assistant/')
-
   return (
     <BarProvider>
       {/* u-bg-white avoids mix-blend-mode from home-custom-background to be linked to the background color of the body. Must not be responsive to the theme. */}
-      <Layout
-        monoColumn
-        className={`${isNewAssistantView ? '' : 'u-bg-white'}`}
-      >
+      <Layout monoColumn className="u-bg-white">
         <BarComponent
-          searchOptions={{ enabled: isNewAssistantView }}
-          appIcon={isNewAssistantView ? Ai : IconCozyHome}
-          appTextIcon={
-            isNewAssistantView
-              ? AiText
-              : () => <WorkplaceText style={{ height: 26, marginTop: 5 }} />
-          }
+          searchOptions={{ enabled: false }}
+          appIcon={IconCozyHome}
+          appTextIcon={() => (
+            <WorkplaceText style={{ height: 26, marginTop: 5 }} />
+          )}
           componentsProps={{
-            Wrapper: {
-              className: cx('u-elevation-0', {
-                'u-border-bottom': isNewAssistantView,
-                'u-bg-transparent': !isNewAssistantView,
-                [styles['topbar-border']]: isNewAssistantView
-              })
-            },
-            BarLeft: { noCozyHome: !isNewAssistantView && !isMobile },
-            BarSearch: { disabledAssistantButton: isNewAssistantView }
+            Wrapper: { className: 'u-elevation-0 u-bg-transparent' },
+            BarLeft: { noCozyHome: !isMobile }
           }}
         />
-        {isNewAssistantView && isMobile && (
-          <BarCenter>
-            <BarTitle>{ASSISTANT_APP_NAME}</BarTitle>
-          </BarCenter>
-        )}
-        {!isNewAssistantView && <BackgroundContainer />}
+        <BackgroundContainer />
         <ReloadFocus />
-        <MainView isFullHeight={isNewAssistantView}>
+        <MainView>
           <BackupNotification />
           <div
-            className={cx(
-              'u-flex u-flex-column u-flex-content-start u-flex-content-stretch u-w-100 u-pos-relative',
-              {
-                'u-m-auto': !isNewAssistantView,
-                'u-h-100': isNewAssistantView
-              }
-            )}
+            className="u-flex u-flex-column u-flex-content-start u-flex-content-stretch u-w-100 u-pos-relative u-m-auto"
             ref={didInit ? div => setContentWrapper(div) : null}
           >
             <MoveModal />
-            {!isNewAssistantView && <HeroHeader />}
+            <HeroHeader />
             {hasError && (
               <main className="u-flex u-flex-items-center u-flex-justify-center">
                 <Failure errorType="initial" />
@@ -178,26 +148,12 @@ const App = () => {
                   <Route
                     path="/connected"
                     element={
-                      isNewAssistantView ? (
-                        <Outlet />
-                      ) : (
-                        <Home
-                          wrapper={contentWrapper}
-                          shortcutsDirectories={shortcutsDirectories}
-                        />
-                      )
+                      <Home
+                        wrapper={contentWrapper}
+                        shortcutsDirectories={shortcutsDirectories}
+                      />
                     }
                   >
-                    <Route
-                      path="assistant/:conversationId"
-                      element={
-                        <AssistantView
-                          hasCompactPrompt={flag(
-                            'cozy.assistant.compact-prompt.enabled'
-                          )}
-                        />
-                      }
-                    />
                     <Route path="search" element={<SearchDialog />} />
 
                     <Route path=":konnectorSlug/*" element={<Konnector />} />
@@ -216,6 +172,10 @@ const App = () => {
                     />
                   </Route>
 
+                  <Route
+                    path="/connected/assistant/:conversationId"
+                    element={<AssistantRedirect />}
+                  />
                   <Route path="/redirect" element={<IntentRedirect />} />
 
                   <Route path="*" element={<Navigate to="connected" />} />
@@ -224,9 +184,7 @@ const App = () => {
             )}
             <Sprite />
           </div>
-          {((!isMobile && isNewAssistantView) || !isNewAssistantView) && (
-            <FooterLogo />
-          )}
+          <FooterLogo />
         </MainView>
         {showAssistantForMobile && <AssistantMobileWrapper />}
         {flag('home.wallpaper-personalization.enabled') && (

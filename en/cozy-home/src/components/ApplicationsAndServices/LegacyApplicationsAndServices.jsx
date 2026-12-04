@@ -1,11 +1,9 @@
 import React from 'react'
 
 import flag from 'cozy-flags'
-import { useBreakpoints } from 'cozy-ui/transpiled/react/providers/Breakpoints'
 
 import AddTile from '@/components/AddTile'
 import { useApps } from '@/components/Applications'
-import AssistantTile from '@/components/AssistantTile'
 import EntrypointLink from '@/components/EntrypointLink'
 import LogoutTile from '@/components/LogoutTile'
 import { useServices } from '@/components/Services'
@@ -17,7 +15,6 @@ export const LegacyApplicationsAndServices = () => {
   const showLogout = !!flag('home.mainlist.show-logout')
   const { appsComponents, apps, shortcuts, entrypoints } = useApps()
   const { konnectors } = useServices()
-  const { isMobile } = useBreakpoints()
 
   return (
     <div className="app-list-wrapper u-m-auto u-w-100">
@@ -32,7 +29,6 @@ export const LegacyApplicationsAndServices = () => {
           entrypoints.map(entrypoint => (
             <EntrypointLink key={entrypoint.name} entrypoint={entrypoint} />
           ))}
-        {isMobile && flag('cozy.assistant.legacy.enabled') && <AssistantTile />}
         <AddTile apps={apps} />
         {showLogout && <LogoutTile />}
       </div>

@@ -37,26 +37,6 @@ const schema = {
         doctype: 'io.cozy.contacts'
       }
     }
-  },
-  assistants: {
-    doctype: 'io.cozy.ai.chat.assistants',
-    attributes: {},
-    relationships: {
-      provider: {
-        type: 'has-one',
-        doctype: 'io.cozy.accounts'
-      }
-    }
-  },
-  conversations: {
-    doctype: 'io.cozy.ai.chat.conversations',
-    attributes: {},
-    relationships: {
-      assistant: {
-        type: 'has-one',
-        doctype: 'io.cozy.ai.chat.assistants'
-      }
-    }
   }
 }
 

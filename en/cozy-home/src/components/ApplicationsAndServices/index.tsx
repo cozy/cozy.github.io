@@ -3,7 +3,6 @@ import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable'
 import React, { useMemo } from 'react'
 
 import flag from 'cozy-flags'
-import useBreakpoints from 'cozy-ui/transpiled/react/providers/Breakpoints'
 import { useI18n } from 'twake-i18n'
 
 import { FolderDialog } from './FolderDialog'
@@ -19,12 +18,10 @@ import { useHomeLayout } from './useHomeLayout'
 
 import AddTile from '@/components/AddTile'
 import AppHighlightAlertWrapper from '@/components/AppHighlightAlert/AppHighlightAlertWrapper'
-import AssistantTile from '@/components/AssistantTile'
 import LogoutTile from '@/components/LogoutTile'
 
 export const ApplicationsAndServices = (): JSX.Element => {
   const showLogout = Boolean(flag('home.mainlist.show-logout'))
-  const { isMobile } = useBreakpoints()
   const { t, lang } = useI18n()
   const { hasLoaded, isAppsLoading, items, layout, apps, saveLayout } =
     useHomeLayout()
@@ -91,9 +88,6 @@ export const ApplicationsAndServices = (): JSX.Element => {
             </SortableContext>
           )}
           <AppHighlightAlertWrapper apps={appsForAlerts} />
-          {isMobile && Boolean(flag('cozy.assistant.legacy.enabled')) && (
-            <AssistantTile />
-          )}
           <AddTile apps={apps} />
           {showLogout && <LogoutTile />}
         </div>
