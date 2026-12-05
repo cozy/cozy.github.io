@@ -8330,6 +8330,13 @@ It appears in the JSON-API representation as a <code>refererenced_by</code> rela
 <li><code>oauthClient</code>: {object} if the upload was made by an OAuth Client, information about it (<code>id</code>, <code>name</code>, and <code>kind</code>)</li>
 </ul>
 </li>
+<li><code>trashedAt</code>: {date} the server date/time when the file or folder was moved to the trash</li>
+<li><code>trashedBy</code>: {object} information on who trashed the file or folder (only present when the file is in the trash)<ul>
+<li><code>kind</code>: {string} either <code>member</code> (a sharing member) or <code>anonymous-share</code></li>
+<li><code>displayName</code>: {string} the display name of the member who trashed the file (only when <code>kind</code> is <code>member</code>)</li>
+<li><code>domain</code>: {string} the domain of the member&rsquo;s Cozy instance (only when <code>kind</code> is <code>member</code>)</li>
+</ul>
+</li>
 </ul>
 <h3 id="example-json-api-format">Example (JSON-API format)<a class="headerlink" href="#example-json-api-format" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
