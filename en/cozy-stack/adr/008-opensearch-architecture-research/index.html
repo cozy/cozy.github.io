@@ -8282,6 +8282,7 @@
 <li><strong>Production Large / Multi-Tenant (10M – 50M files, 8 GB – 40 GB)</strong>:</li>
 <li><code>number_of_shards</code>: <strong>2</strong> (yielding ~20 GB per primary shard at 50M files)</li>
 <li><code>number_of_replicas</code>: <strong>1</strong> (or 2 for multi-AZ clusters)</li>
+<li><strong>Size for the growth, not for today</strong>: the shards are set when the index is created (<code>search.opensearch.shards</code>), and changing them needs a reindex. Each search runs on every shard, so the CPU per search grows with the shard count; not measured yet.</li>
 <li><strong>Routing Strategy</strong>: Use default hash-routing on <code>_id</code> (<code>resource_key</code>).<blockquote>
 <p>[!IMPORTANT]
 Do <strong>not</strong> route by <code>owner_instance_id</code>. Users frequently search their personal files alongside files shared across different instances in a single request. Custom routing on <code>owner_instance_id</code> would force cross-shard scatter anyway or miss shared items.</p>

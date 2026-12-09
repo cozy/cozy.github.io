@@ -8131,6 +8131,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-08-architecture-the-stack-serves-an-ios-setup-profile-from-a-cached-link" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08, [Architecture] The stack serves an iOS setup profile from a cached link
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8391,6 +8402,13 @@
 <li>Decided by: Julien Ficheux, in an agent session on 2026-12-03, on a <a href="https://github.com/linagora/cozy-stack/pull/5491#discussion_r4782736920">review comment</a> of Anton Shepilov.</li>
 <li>Why: the instance email names the owner of the applicative accounts in the directory, so bringing back a drifted email on an unrelated update would silently switch the accounts the user manages.</li>
 <li>Scope: <code>model/instance/lifecycle</code> (<code>Patch</code>), contexts with <code>app_accounts</code>.</li>
+</ul>
+<h2 id="2026-12-08-architecture-the-stack-serves-an-ios-setup-profile-from-a-cached-link">2026-12-08, [Architecture] The stack serves an iOS setup profile from a cached link<a class="headerlink" href="#2026-12-08-architecture-the-stack-serves-an-ios-setup-profile-from-a-cached-link" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: <code>POST /settings/app-accounts/mobileconfig</code> returns a link valid for 8 minutes holding a random token, under which the stack cache keeps the applicative account for this instance; the public <code>GET /settings/app-accounts/mobileconfig/:token</code> answers an unsigned <code>.mobileconfig</code> with the password, built from the <code>settings.applicative-accounts.servers</code> flag. The token is not encrypted with a stack-wide key. The stack detects no device, serves no HTML page and does nothing for Android, whose link Settings builds on its own.</li>
+<li>Decided by: Julien Ficheux, in the feature conversation of 2026-12-07 (decisions 1, 2 and 5 of <a href="https://github.com/linagora/cozy-settings/issues/935">linagora/cozy-settings#935</a>), the token changed after the <a href="https://github.com/linagora/cozy-stack/pull/5565#discussion_r4838970779">review of #5565</a>.</li>
+<li>Why: the simplest path that sets up Mail, Calendar and Contacts on a phone without typing the password; a token encrypted with the credentials key could be minted for another instance through <code>io.cozy.accounts</code>, and read on a stack without vault keys.</li>
+<li>Scope: <code>web/settings</code>, <code>model/appaccount</code>, ADR 011.</li>
 </ul>
 
 
