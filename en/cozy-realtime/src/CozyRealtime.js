@@ -29,6 +29,9 @@ import {
  * Manage the realtime interactions with a cozy stack
  */
 class CozyRealtime {
+  #run = null
+  #readyWaiters = new Set()
+
   /**
    * @constructor
    * @param {object} options
@@ -61,6 +64,10 @@ class CozyRealtime {
     this.bindEventHandlers()
   }
 
+  get isStarted() {
+    return this.#run !== null
+  }
+
   /**
    * Starts all handlers and try to connect if online.
    * If not online, the connection will take place when receiving
@@ -68,61 +75,78 @@ class CozyRealtime {
    * @see onOnline()
    */
   start() {
-    if (!this.isStarted) {
-      this.logger.info('started')
-      this.isStarted = true
-      this.retryManager.reset()
-      this.subscribeGlobalEvents()
-      this.subscribeClientEvents()
-      this.emit('start')
-      if (isOnline()) this.connect()
-    }
+    if (this.#run) return
+    const run = this.#ensureRun()
+    if (this.#isActive(run) && isOnline()) this.connect()
+  }
+
+  #ensureRun() {
+    if (this.#run) return this.#run
+    const run = { connecting: false, stopping: false }
+    this.#run = run
+    this.subscribeGlobalEvents()
+    this.subscribeClientEvents()
+    this.logger.info('started')
+    this.emit('start')
+    return run
+  }
+
+  #isActive(run) {
+    return run !== null && this.#run === run && !run.stopping
   }
 
   /**
    * Creates and attach a WebSocket to the current instance
    *
-   * @returns {WebSocket} the created websocket
+   * @returns {WebSocket|null} the created websocket, or null if not attached
    */
   createSocket() {
-    if (this.websocket) {
-      this.logger.error(
-        'Unexpected replacement of an existing socket, this should not happen. A `revokeWebSocket()` should have been called first inside CozyRealtime'
-      )
-      this.revokeWebSocket()
-    }
+    const run = this.#ensureRun()
+    if (!this.#isActive(run)) return null
+    if (this.hasWebSocket()) this.revokeWebSocket()
+
     this.logger.info('creating a new websocket…')
     const url = getUrl(this.client, this.sharedDriveId, this.background)
+    if (!this.#isActive(run) || this.hasWebSocket()) return null
+
     try {
-      this.websocket = this.createWebSocket(url, protocol)
-      this.websocket.authenticated = false
-      this.websocket.onmessage = this.onWebSocketMessage
-      this.websocket.onerror = this.onWebSocketError
-      this.websocket.onopen = this.onWebSocketOpen
-      this.websocket.onclose = this.onWebSocketClose
-      return this.websocket
+      const socket = this.createWebSocket(url, protocol)
+      if (!this.#isActive(run) || this.hasWebSocket()) {
+        this.#closeSocket(socket)
+        return null
+      }
+      this.websocket = socket
+      socket.authenticated = false
+      socket.onmessage = this.onWebSocketMessage
+      socket.onerror = this.onWebSocketError
+      socket.onopen = this.onWebSocketOpen
+      socket.onclose = this.onWebSocketClose
+      return socket
     } catch (error) {
-      this.onWebSocketError(error)
+      if (this.#isActive(run)) this.onWebSocketError(error)
+      return null
     }
   }
 
   /**
-   * Connects a new websocket as soon as possible
+   * Connects a new websocket as soon as possible, starting realtime if needed
    */
   async connect({ immediate = false } = {}) {
+    const run = this.#ensureRun()
+    if (!this.#isActive(run)) return
     this.logger.info('connecting…')
     // avoid multiple concurrent calls to connect, keeps the first one
-    if (this.waitingForConnect) {
+    if (run.connecting) {
       this.logger.debug('Pending reconnection, skipping reconnect')
       if (immediate) this.retryManager.stopCurrentAttemptWaitingTime()
     } else {
       this.logger.debug('No pending reconnection, will reconnect')
       try {
-        this.waitingForConnect = true
+        run.connecting = true
         if (!immediate) await this.retryManager.waitBeforeNextAttempt()
-        this.createSocket()
+        if (this.#isActive(run)) this.createSocket()
       } finally {
-        this.waitingForConnect = false
+        run.connecting = false
       }
     }
   }
@@ -131,6 +155,8 @@ class CozyRealtime {
    * Throws the previous socket and connect a new one
    */
   async reconnect({ immediate = false } = {}) {
+    const run = this.#ensureRun()
+    if (!this.#isActive(run)) return
     if (
       this.maxReconnectionAttempts !== null &&
       this.retryManager.retries > this.maxReconnectionAttempts
@@ -144,54 +170,61 @@ class CozyRealtime {
     if (this.hasWebSocket()) {
       this.revokeWebSocket()
     }
-    this.connect({ immediate })
+    if (this.#isActive(run)) this.connect({ immediate })
   }
 
   /**
    * Removes all handlers on a websocket to avoid callbacks from an old rejected socket
    */
   revokeWebSocket() {
-    this.emit('disconnected')
-    if (this.hasWebSocket()) {
-      this.logger.info('trashing the previous websocket…')
-      this.websocket.onmessage = null
-      this.websocket.onerror = err => {
-        // XXX: discard errors
-        this.logger.error(
-          `Error while trying to close the websocket: ${err.message}`
-        )
-      }
-      this.websocket.onopen = null
-      this.websocket.onclose = null
-      try {
-        this.websocket.close()
-      } catch (_e) {
-        // void
-      } finally {
-        this.websocket = null
-      }
+    const socket = this.websocket
+    this.websocket = null
+    if (socket) {
+      this.#closeSocket(socket)
     } else {
       this.logger.error(
         'Trying to revoke a websocket that is not attached. This should not happen'
       )
     }
+    this.emit('disconnected')
+  }
+
+  #closeSocket(socket) {
+    socket.onmessage = null
+    socket.onerror = err => {
+      this.logger.error(
+        `Error while trying to close the websocket: ${err.message}`
+      )
+    }
+    socket.onopen = null
+    socket.onclose = null
+    try {
+      socket.close()
+    } catch (_e) {
+      // A transport that has already closed need not be closed again.
+    }
   }
 
   /**
-   * Closes the Realtime
+   * Closes the Realtime and cancels connection work for the current run
    */
   stop() {
-    if (this.isStarted) {
-      this.logger.info('stopped')
-      this.unsubscribeGlobalEvents()
-      this.unsubscribeClientEvents()
+    const run = this.#run
+    if (!run || run.stopping) return
+    run.stopping = true
+    this.logger.info('stopped')
+    this.unsubscribeGlobalEvents()
+    this.unsubscribeClientEvents()
+    this.retryManager.stopCurrentAttemptWaitingTime()
+    this.retryManager.reset()
+    this.#settleReadyWaiters(false)
+    try {
       if (this.hasWebSocket()) {
         this.revokeWebSocket()
       }
-      this.isStarted = false
-      if (!this.subscriptions.isEmpty()) {
-        this.unsubscribeAll()
-      }
+    } finally {
+      this.unsubscribeAll()
+      this.#run = null
       this.emit('close')
     }
   }
@@ -252,14 +285,22 @@ class CozyRealtime {
   }
 
   /**
-   * Waits until the socket is ready (and never fail)
+   * Waits for the socket to be ready, or rejects if realtime stops first
    */
   async waitForSocketReady() {
+    if (this.#run?.stopping) return Promise.reject()
     if (this.isWebSocketAuthenticated()) return true
     return new Promise((resolve, reject) => {
-      this.once('ready', resolve)
-      this.once('close', reject)
+      this.#readyWaiters.add({ resolve, reject })
     })
+  }
+
+  #settleReadyWaiters(isReady) {
+    for (const { resolve, reject } of this.#readyWaiters) {
+      if (isReady) resolve()
+      else reject()
+    }
+    this.#readyWaiters.clear()
   }
 
   /**
@@ -309,10 +350,10 @@ class CozyRealtime {
    * @param {function|undefined} handler - (not used if `id` is a function)
    */
   subscribe(event, type, id, handler) {
-    this.start() //  start the realtime in case it was stopped
     const sub = this.normalizeSubscription(event, type, id, handler)
     const has = this.subscriptions.hasSameTypeAndId(sub)
     this.subscriptions.add(sub)
+    this.start()
     // send to the server if there wasn't any subscription with that type & id before
     if (!this.sharedDriveId && !has && this.isWebSocketAuthenticated()) {
       this.sendSubscription(sub.type, sub.id)
@@ -441,11 +482,6 @@ class CozyRealtime {
    * @private
    */
   async bindEventHandlers() {
-    // websocket
-    this.onWebSocketMessage = this.onWebSocketMessage.bind(this)
-    this.onWebSocketError = this.onWebSocketError.bind(this)
-    this.onWebSocketOpen = this.onWebSocketOpen.bind(this)
-    this.onWebSocketClose = this.onWebSocketClose.bind(this)
     // cozy client
     this.onClientLogin = this.onClientLogin.bind(this)
     this.onClientTokenRefreshed = this.onClientTokenRefreshed.bind(this)
@@ -454,6 +490,11 @@ class CozyRealtime {
     this.onOnline = this.onOnline.bind(this)
     this.onOffline = this.onOffline.bind(this)
     this.onVisibilityChange = this.onVisibilityChange.bind(this)
+    // websocket
+    this.onWebSocketMessage = this.onWebSocketMessage.bind(this)
+    this.onWebSocketError = this.onWebSocketError.bind(this)
+    this.onWebSocketOpen = this.onWebSocketOpen.bind(this)
+    this.onWebSocketClose = this.onWebSocketClose.bind(this)
   }
 
   /* * * * * * * * * * * * */
@@ -467,6 +508,8 @@ class CozyRealtime {
    * @param {object} message
    */
   onWebSocketMessage(message) {
+    const run = this.#run
+    const socket = this.websocket
     const { event, payload } = JSON.parse(message.data)
     this.logger.info('receive message from server', { event, payload })
     const handlers = this.subscriptions.getAllHandlersForEvent(
@@ -475,6 +518,7 @@ class CozyRealtime {
       payload.id
     )
     for (const handler of handlers) {
+      if (!this.#isActive(run) || this.websocket !== socket) return
       try {
         handler({ ...payload.doc, _type: payload.type })
       } catch (_e) {
@@ -494,8 +538,7 @@ class CozyRealtime {
    */
   onWebSocketError(error) {
     this.logger.info('An error was raised on the websocket', error)
-    this.retryManager.onFailure(error)
-    this.reconnect()
+    this.#onWebSocketFailure(error)
   }
 
   /**
@@ -506,6 +549,7 @@ class CozyRealtime {
     this.retryManager.onSuccess()
     this.authenticate()
     this.sendSubscriptions()
+    this.#settleReadyWaiters(true)
     this.emit('ready')
   }
 
@@ -515,8 +559,14 @@ class CozyRealtime {
    */
   onWebSocketClose(event) {
     this.logger.info('The current websocket was closed by a third party', event)
-    this.retryManager.onFailure(event)
-    this.reconnect()
+    this.#onWebSocketFailure(event)
+  }
+
+  #onWebSocketFailure(error) {
+    const run = this.#run
+    if (!this.#isActive(run)) return
+    this.retryManager.onFailure(error)
+    if (this.#isActive(run)) this.reconnect()
   }
 
   /* * * * * * * * * * * * * */
@@ -566,7 +616,7 @@ class CozyRealtime {
     // We however can't assert that the token sent was not expired.
     // If this happenned, we should throw the socket and reconnect.
     //  Let's do that in all cases, as it won't be frequent anyways.
-    if (this.hasWebSocket()) {
+    if (this.#isActive(this.#run) && this.hasWebSocket()) {
       this.reconnect()
     }
   }
@@ -614,6 +664,7 @@ class CozyRealtime {
    * @private
    */
   onOnline() {
+    if (!this.#isActive(this.#run)) return
     this.logger.info('reconnect because receiving an online event')
     this.reconnect({ immediate: true })
   }

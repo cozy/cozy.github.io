@@ -46,7 +46,7 @@ class RealtimePlugin {
   }
 
   handleLogout() {
-    this.unsubscribeAll()
+    this.realtime?.stop()
     this.realtime = null
     this.client.emit('plugin:realtime:logout')
   }

@@ -8397,10 +8397,13 @@ tests if it is the case. For example, <code>model/oauth/client_test.go</code> is
 as <code>package oauth_test</code>.</p>
 <h2 id="external-assets">External assets<a class="headerlink" href="#external-assets" title="Permanent link">&para;</a></h2>
 <p>The cozy-stack serve some assets for the client application. In particular,
-cozy-client-js and cozy-bar assets are listed in <code>assets/.externals</code>. To update
-them, you can open a pull request for this file. When a maintainer will accept
-this pull request, he will also run <code>make assets</code> to transform them in go code
-(to make the repository go gettable).</p>
+cozy-client-js and cozy-bar assets are listed in <code>assets/.externals</code>.</p>
+<p>The assets are bundled in go code, in <code>web/statik/statik.go</code> (to make the
+repository go gettable). A pull request that changes a file in <code>assets/</code>
+(templates, locales, CSS, <code>assets/.externals</code>, etc.) must also run <code>make assets</code>
+and commit the updated <code>web/statik/statik.go</code>. The &ldquo;Check assets&rdquo; workflow fails
+the pull request when this file does not match <code>assets/</code>. After a push to
+master that changes <code>assets/</code>, the &ldquo;Build assets&rdquo; workflow also regenerates it.</p>
 <h2 id="useful-commands">Useful commands<a class="headerlink" href="#useful-commands" title="Permanent link">&para;</a></h2>
 <p>There are some useful commands to know in order to develop with the go code of
 cozy-stack:</p>

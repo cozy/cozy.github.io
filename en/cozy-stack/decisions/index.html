@@ -8142,6 +8142,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-03-architecture-pending-the-sharing-mode-is-a-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-03, [Architecture] Pending: the sharing mode is a boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-01-product-a-member-who-has-not-accepted-a-sharing-sees-no-recipients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-01, [Product] A member who has not accepted a sharing sees no recipients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-11-23-architecture-an-action-without-a-result-goes-to-the-llm-as-a-tool-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23, [Architecture] An action without a result goes to the LLM as a tool call
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-02-infra-pull-requests-commit-the-bundled-assets-ci-checks-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-02, [Infra] Pull requests commit the bundled assets, CI checks them
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8409,6 +8453,34 @@
 <li>Decided by: Julien Ficheux, in the feature conversation of 2026-12-07 (decisions 1, 2 and 5 of <a href="https://github.com/linagora/cozy-settings/issues/935">linagora/cozy-settings#935</a>), the token changed after the <a href="https://github.com/linagora/cozy-stack/pull/5565#discussion_r4838970779">review of #5565</a>.</li>
 <li>Why: the simplest path that sets up Mail, Calendar and Contacts on a phone without typing the password; a token encrypted with the credentials key could be minted for another instance through <code>io.cozy.accounts</code>, and read on a stack without vault keys.</li>
 <li>Scope: <code>web/settings</code>, <code>model/appaccount</code>, ADR 011.</li>
+</ul>
+<h2 id="2026-12-03-architecture-pending-the-sharing-mode-is-a-boundary">2026-12-03, [Architecture] Pending: the sharing mode is a boundary<a class="headerlink" href="#2026-12-03-architecture-pending-the-sharing-mode-is-a-boundary" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Options: keep checking <code>drive</code> in each handler and function that needs it, or check the mode at each entry point (routes, jobs, same-stack calls) and give each mode its own setup, cleanup and field checks behind one internal interface, with the permission docs of a sharing as their own part used by both modes, as proposed in <a href="../adr/013-adr-sharing-mode-boundary/">ADR 013</a>.</li>
+<li>Decided by: to be decided by the cozy-stack maintainers reviewing ADR 013; proposed by Anton Shepilov on 2026-12-03.</li>
+<li>Why: several sharing fixes since October added a mode check that a handler had forgotten, such as a drive accepted by the replication routes.</li>
+<li>Scope: <code>model/sharing</code>, <code>web/sharings</code>, <code>web/auth</code> (the authorize pages), <code>web/middlewares</code> and <code>web/permissions</code> (the permission docs of a sharing), <code>worker/share</code>, starting with the replication routes.</li>
+</ul>
+<h2 id="2026-12-01-product-a-member-who-has-not-accepted-a-sharing-sees-no-recipients">2026-12-01, [Product] A member who has not accepted a sharing sees no recipients<a class="headerlink" href="#2026-12-01-product-a-member-who-has-not-accepted-a-sharing-sees-no-recipients" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: with a share-interact code, <code>GET /sharings/recipients/:file-id</code> gives an empty list to a member who has not accepted, of a drive or of a classic sharing.</li>
+<li>Decided by: Anton Shepilov (author), <a href="https://github.com/linagora/cozy-stack/pull/5341#discussion_r4742271946">review comment</a></li>
+<li>Why: the drive routes already answer 404 to them, and no client makes this call with a code today.</li>
+<li>Scope: <code>web/sharings</code>, <code>model/sharing</code> (<code>EffectiveRecipientsForMember</code>).</li>
+</ul>
+<h2 id="2026-11-23-architecture-an-action-without-a-result-goes-to-the-llm-as-a-tool-call">2026-11-23, [Architecture] An action without a result goes to the LLM as a tool call<a class="headerlink" href="#2026-11-23-architecture-an-action-without-a-result-goes-to-the-llm-as-a-tool-call" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: in the history sent to the LLM, an action without a result whose tool the query declares is its tool call, answered by a <code>tool</code> message of the stack with the outcome the client wrote; an action of a tool the query does not declare stays described as <code>(Proposed to the user: name {params})</code>.</li>
+<li>Decided by: Paul Tran-Van, in a session with an agent (Claude Code), 2026-11-23</li>
+<li>Why: described as text, the LLM wrote its next calls as that text instead of calling the tool, and the apps had to read that text as a call (twake-assistant #182).</li>
+<li>Scope: the chat of the AI assistant, every client; twake-assistant can drop its workaround of #182 once this is deployed.</li>
+</ul>
+<h2 id="2026-12-02-infra-pull-requests-commit-the-bundled-assets-ci-checks-them">2026-12-02, [Infra] Pull requests commit the bundled assets, CI checks them<a class="headerlink" href="#2026-12-02-infra-pull-requests-commit-the-bundled-assets-ci-checks-them" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: a pull request that changes <code>assets/</code> runs <code>make assets</code> and commits <code>web/statik/statik.go</code>; the &ldquo;Check assets&rdquo; workflow runs <code>make assets</code> on pull requests and fails when the bundle differs. The check is not required in branch protection. The &ldquo;Build assets&rdquo; workflow still regenerates the bundle after a push to master that changes <code>assets/</code>, as a safety net.</li>
+<li>Decided by: Erwan Guyader, in an agent session on 2026-12-02.</li>
+<li>Why: the &ldquo;Build assets&rdquo; job pushes with a bot token that fails since 2026-09-04, so 7d409d608 reached production with a stale bundle; a check before the merge catches it without a secret or write access, and the post-merge job still covers updates that reach master directly, such as the Transifex integration.</li>
+<li>Scope: <code>.github/workflows/assets-check.yml</code>, <code>.github/workflows/assets.yml</code>, <code>web/statik/statik.go</code>, every pull request that touches <code>assets/</code>.</li>
 </ul>
 
 

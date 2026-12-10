@@ -12361,7 +12361,11 @@ HELLO WORLD!
 <p>Put a file in the trash.</p>
 <h2 id="common">Common<a class="headerlink" href="#common" title="Permanent link">&para;</a></h2>
 <h3 id="get-filesmetadata">GET /files/metadata<a class="headerlink" href="#get-filesmetadata" title="Permanent link">&para;</a></h3>
-<p>Same as <code>/files/:file-id</code> but to retrieve informations from a path.</p>
+<p>Retrieve file or directory metadata by path. With a folder link, the path
+starts with the shared folder&rsquo;s name. Use that same path for metadata updates,
+direct downloads, download links, and the <code>files</code> list when creating an archive.
+A link with only selector rules, like an album link on <code>referenced_by</code>, has no
+folder to start at: it gets no <code>path</code> nor <code>restore_path</code>, and <code>404</code> by path.</p>
 <h4 id="request_15">Request<a class="headerlink" href="#request_15" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">GET</span> <span class="nn">/files/metadata?Path=/Documents/hello.txt</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>
@@ -12759,8 +12763,8 @@ where it is read with the access of the user checked:</p>
   accepted it gives the item. It is what the shared drive routes give for the
   item, with the <code>driveId</code> of this drive: when several drives give the item,
   those where the user can write come first, then the outermost one. Its
-  <code>path</code> is relative to the root of the drive (<code>/Sub/hello.txt</code>), and the root
-  itself has no <code>path</code>. Its links are paths of the files routes
+  <code>path</code> starts with the name of the root of the drive (<code>/Team/Sub/hello.txt</code>),
+  as on the shared drive routes. Its links are paths of the files routes
   (<code>/files/:file-id</code>, <code>/files/:file-id/thumbnails/:secret/:format</code>), as for
   an item of the user, with a thumbnail secret of the instance of the owner.</li>
 <li>a trashed item is in no drive: it is included, with the <code>driveId</code>, when a

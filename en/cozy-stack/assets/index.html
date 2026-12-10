@@ -8091,13 +8091,17 @@ with given parameter. For example:</p>
 <li>http://cozy.localhost:8080/dev/templates/twofactor.html?TrustedDeviceCheckBox=true</li>
 </ul>
 <h2 id="in-production">In production<a class="headerlink" href="#in-production" title="Permanent link">&para;</a></h2>
-<p>The script <code>scripts/build.sh assets</code> download the externals assets, and
-transform all the assets (local and externals) to go code. This command is used
-by the maintainers of cozy-stack, so you should not have to worry about that
-;-)</p>
+<p>The command <code>make assets</code> downloads the externals assets, and transforms all the
+assets (local and externals) to go code in <code>web/statik/statik.go</code>. Run it in
+every pull request that changes a file in <code>assets/</code>, and commit the result: the
+&ldquo;Check assets&rdquo; workflow fails the pull request when <code>web/statik/statik.go</code> does
+not match <code>assets/</code>. After a push to master that changes <code>assets/</code>, the &ldquo;Build
+assets&rdquo; workflow runs <code>make assets</code> and commits the result if it differs.</p>
 <h2 id="locales">Locales<a class="headerlink" href="#locales" title="Permanent link">&para;</a></h2>
 <p>The locales are managed on transifex. The <code>.po</code> files are put in <code>assets/locales</code>.
-The master branch is synchronized with transifex via their github integration.</p>
+The master branch is synchronized with transifex via their github integration.
+The &ldquo;Build assets&rdquo; workflow regenerates <code>web/statik/statik.go</code> after these
+updates.</p>
 <h2 id="contexts">Contexts<a class="headerlink" href="#contexts" title="Permanent link">&para;</a></h2>
 <p>It&rsquo;s possible to overload some assets on a context with the <code>cozy-stack config
 insert-asset</code> command. See <a href="https://docs.cozy.io/en/cozy-stack/cli/cozy-stack_config_insert-asset/">its

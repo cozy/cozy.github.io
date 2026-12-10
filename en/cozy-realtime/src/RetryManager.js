@@ -166,20 +166,18 @@ class RetryManager {
     this.logger.debug('waitBeforeNextAttempt', this.wait)
     if (this.wait) {
       if (!this.waiting) {
-        let stop
+        let finish
         const promise = new Promise(resolve => {
-          stop = () => {
-            // only remove the waiting status if it's still
-            // the current promise that is waiting and not a new one
-            if (this.waiting === promise) this.waiting = null
+          finish = () => {
+            global.clearTimeout(timer)
+            this.waiting = null
             resolve()
           }
-          global.setTimeout(stop, this.wait)
+          const timer = global.setTimeout(finish, this.wait)
         })
-        promise.stop = stop
-        this.waiting = promise
+        this.waiting = { promise, finish }
       }
-      await this.waiting
+      await this.waiting.promise
     }
   }
 
@@ -188,7 +186,7 @@ class RetryManager {
    * @see waitBeforeNextAttempt()
    */
   stopCurrentAttemptWaitingTime() {
-    if (this.waiting) this.waiting.stop()
+    if (this.waiting) this.waiting.finish()
   }
 }
 

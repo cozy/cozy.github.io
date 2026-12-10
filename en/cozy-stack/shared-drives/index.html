@@ -7292,17 +7292,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#post-sharingsdrivesidfile-idcopy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /sharings/drives/:id/:file-id/copy
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#post-sharingsdrivesmove" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9056,17 +9045,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#post-sharingsdrivesidfile-idcopy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        POST /sharings/drives/:id/:file-id/copy
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#post-sharingsdrivesmove" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9948,9 +9926,6 @@ member:</p>
 <li><code>PATCH</code> (metadata update, rename) requires effective write on the source
   item; a move (the <code>parent</code> relationship) additionally requires effective
   write on the destination folder;</li>
-<li><code>POST /sharings/drives/:id/:file-id/copy</code> requires effective read on the
-  source file, which must be in the drive, and effective write on the
-  destination folder;</li>
 <li>open routes (<code>GET /sharings/drives/:id/notes/:file-id/open</code>, <code>GET
   /sharings/drives/:id/office/:file-id/open</code>, <code>GET
   /sharings/drives/:id/editor/:file-id/open</code>) require effective read on the
@@ -10001,6 +9976,15 @@ limitation will be lifted with <code>limited_access</code> support.</p>
 supports only file-shaped routes. Directory-only routes return
 <code>422 Unprocessable Entity</code>. <code>_changes</code> and realtime are available with exact
 root-file semantics for file-root shared drives.</p>
+<p>A member&rsquo;s file paths start at the drive root. A public link to a folder
+inside that drive starts at the linked folder. For example, the same directory
+can appear as <code>/Team/Meetings/Notes</code> to a member and <code>/Meetings/Notes</code> to a
+link visitor. A member passes the returned path to
+<code>GET /sharings/drives/:id/metadata</code>. A visitor with a link or an interact code
+can also pass it to <code>GET /files/metadata</code> on the owner&rsquo;s instance.</p>
+<p>When a <code>share-interact</code> code covers multiple file roots, clients can still
+use authorized document IDs. The stack omits <code>path</code> and <code>restore_path</code> and
+returns <code>404</code> for metadata requests by path.</p>
 <h3 id="get-sharingsdrivesiddownloadfile-id">GET /sharings/drives/:id/download/:file-id<a class="headerlink" href="#get-sharingsdrivesiddownloadfile-id" title="Permanent link">&para;</a></h3>
 <p>Download a file via a drive share.</p>
 <p>Identical call to <a href="../files/#get-filesdownloadfile-id"><code>GET /files/download/:file-id</code></a> but over a shared drive.
@@ -10070,10 +10054,12 @@ See there for request and response examples, differences are the URL and:</p>
 <ul>
 <li>Any item that changed for that owner but isn&rsquo;t under that shared drive
   is presented as a deletion.</li>
-<li>Paths are truncated to the shared drive, and formatted accordingly:</li>
+<li>Paths (<code>path</code> and <code>restore_path</code>) are relative to the root of the shared
+  drive: they start with the name of the root folder, and nothing above it is
+  given. A path that leads outside of the shared drive is removed.
+  Use the returned path for metadata lookups, download links, and archive entries.</li>
 </ul>
-<p>eg: <code>//io.cozy.files.shared-drives-dir/1/ba3b516812f636fc022f3968f991357a/Meetings/Checklist.txt</code></p>
-<p>Schema and it&rsquo;s version, followed by the shared drive ID, and the path within</p>
+<p>eg: <code>/Team/Meetings/Checklist.txt</code> for a drive whose root folder is <code>Team</code></p>
 <p>For file-root shared drives, this route returns only changes for the root file.
 Unrelated file changes are filtered out.</p>
 <h3 id="get-sharingsdrivesidfile-id">GET /sharings/drives/:id/:file-id<a class="headerlink" href="#get-sharingsdrivesidfile-id" title="Permanent link">&para;</a></h3>
@@ -10217,12 +10203,6 @@ drives return <code>422 Unprocessable Entity</code>.</p>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="post-sharingsdrivesidfile-idcopy">POST /sharings/drives/:id/:file-id/copy<a class="headerlink" href="#post-sharingsdrivesidfile-idcopy" title="Permanent link">&para;</a></h3>
-<p>Duplicates a file.</p>
-<p>Identical call to <a href="../files/#post-filesfile-idcopy"><code>POST /files/:file-id/copy</code></a> but over a shared drive.
-See there for request and response examples, the only difference is the URL.</p>
-<p>This route is supported only for directory-root shared drives. File-root shared
-drives return <code>422 Unprocessable Entity</code>.</p>
 <h3 id="post-sharingsdrivesmove">POST /sharings/drives/move<a class="headerlink" href="#post-sharingsdrivesmove" title="Permanent link">&para;</a></h3>
 <p>Move or copy a file or a directory between locations (personal drive and/or shared drives).</p>
 <p>Supported flows:</p>
@@ -10634,7 +10614,13 @@ variants depending on the <code>Accept</code> header (JSON-API response or redir
 <h2 id="realtime">Realtime<a class="headerlink" href="#realtime" title="Permanent link">&para;</a></h2>
 <h3 id="get-sharingsdrivesidrealtime">GET /sharings/drives/:id/realtime<a class="headerlink" href="#get-sharingsdrivesidrealtime" title="Permanent link">&para;</a></h3>
 <p>Get the changes inside a shared drive in real-time from a websocket.
-Identical to <a href="../realtime/"><code>GET /realtime</code></a>, except subscribing to the shared drive is automatically done.</p>
+Identical to <a href="../realtime/"><code>GET /realtime</code></a>, except subscribing to the shared drive is automatically done.
+As in <code>_changes</code>, <code>path</code> and <code>restore_path</code> start at the drive root, or are
+left out, and a document that leaves the drive comes as <code>DELETED</code> with only
+its <code>_id</code>. When a folder is moved out of the drive, there is no event for its
+content. When the drive root is renamed or moved, the stack closes the
+websocket after the event of the root: the client has to reconnect, and to
+fetch the changes made meanwhile.</p>
 <p>On the recipient side, connecting marks the sharing as seen (its shortcut
 leaves the <code>new</code> status counted by <code>GET /sharings/news</code>). Background
 consumers that watch a drive without the user looking at it, like the

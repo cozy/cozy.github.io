@@ -8908,9 +8908,16 @@ directive of the Content Security Policy of every app, so that any client app
 can open them. The external host must itself allow the client apps in its
 <code>frame-ancestors</code> directive.</p>
 <p>The stack cannot set the <code>frame-ancestors</code> of a page it does not serve. For a
-service it serves, it allows the client app only: its client URL and, when it
-is hosted elsewhere (<code>client_url_flag</code>), its cozy subdomain, which can frame
-it. The intent gives these origins in <code>frameAncestors</code>, so that an external
+service it serves, only on the page the service href points to (same app,
+host and route, not the other routes of the app), it allows the origins
+(scheme, host and port, no path) of the client app: its client URL and, when
+it is hosted elsewhere (<code>client_url_flag</code>), its cozy subdomain, which can
+frame it. It also allows the origins of the client URL and the cozy subdomain
+of every installed app with a <code>client_url_flag</code>, since such an app can frame
+the client app in turn (for example Chat framing Calendar, which opens the
+file picker of Drive), and <code>frame-ancestors</code> must list every ancestor. The
+intent gives only the origins of the client app in <code>frameAncestors</code>, so that
+an external
 service can check who frames it, for example by comparing them with
 <code>location.ancestorOrigins</code> in browsers that have it. They are serialized as
 browsers serialize origins: host in lower case, internationalized domain

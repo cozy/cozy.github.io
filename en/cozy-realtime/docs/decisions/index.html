@@ -7751,6 +7751,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-08-architecture-realtime-lifecycle-callback-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08, [Architecture] Realtime lifecycle callback contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7772,6 +7791,13 @@
 <h1 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h1>
 <p>Decisions taken on cozy-realtime, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the <code>twake-decisions</code> skill of <a href="https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md">linagora/twake-guidelines</a>.</p>
 <p>Categories: UX, UI, Product, Architecture, Infra, Tech.</p>
+<h2 id="2026-12-08-architecture-realtime-lifecycle-callback-contract">2026-12-08, [Architecture] Realtime lifecycle callback contract<a class="headerlink" href="#2026-12-08-architecture-realtime-lifecycle-callback-contract" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: realtime event listeners, the socket factory and subscription handlers may call back into the realtime lifecycle, but logger methods, socket operations and observers attached by the socket provider must not reenter it.</li>
+<li>Decided by: doubleface (author), following JF-Cozy&rsquo;s <a href="https://github.com/linagora/cozy-libs/pull/3272#discussion_r4841744564">transport</a> and <a href="https://github.com/linagora/cozy-libs/pull/3272#discussion_r4841746380">callback</a> review.</li>
+<li>Why: providers can observe transport activity without changing which realtime run owns the event; lifecycle changes belong at the explicit callback boundaries.</li>
+<li>Scope: cozy-realtime, all platforms, including custom loggers and WebSocket adapters.</li>
+</ul>
 
 
 

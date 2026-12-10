@@ -1,3 +1,5 @@
+import { Server } from 'mock-socket'
+
 import CozyClient from 'cozy-client'
 
 import RealtimePlugin from './RealtimePlugin'
@@ -45,6 +47,39 @@ it('should login/logout correctly', async () => {
   expect(client.plugins.realtime.realtime).toBeNull()
   expect(onLogin).toHaveBeenCalledTimes(1)
   expect(onLogout).toHaveBeenCalledTimes(1)
+})
+
+it('stops a connection without subscriptions when the client logs out', async () => {
+  const server = new Server('ws://cozy.tools:8080/realtime/')
+  jest.useFakeTimers()
+  client.registerPlugin(RealtimePlugin)
+  const plugin = client.plugins.realtime
+  const realtime = plugin.realtime
+  const logoutRequest = jest
+    .spyOn(client.getStackClient(), 'fetch')
+    .mockResolvedValue(null)
+  try {
+    const onConnection = jest.fn()
+    server.on('connection', onConnection)
+    plugin.reconnect()
+    await jest.advanceTimersByTimeAsync(20)
+    expect(server.clients()).toHaveLength(1)
+
+    await client.logout()
+    await jest.advanceTimersByTimeAsync(20)
+    expect(plugin.realtime).toBeNull()
+    expect(server.clients()).toHaveLength(0)
+
+    window.dispatchEvent(new Event('online'))
+    await jest.advanceTimersByTimeAsync(20)
+    expect(onConnection).toHaveBeenCalledTimes(1)
+    expect(server.clients()).toHaveLength(0)
+  } finally {
+    logoutRequest.mockRestore()
+    realtime.stop()
+    server.stop()
+    jest.useRealTimers()
+  }
 })
 
 it('should pass the given createWebSocket function on login', async () => {

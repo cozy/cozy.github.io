@@ -6,6 +6,8 @@ import { Server } from 'mock-socket'
 import CozyRealtime from './CozyRealtime'
 import {
   allowDoubleSubscriptions,
+  baseWaitAfterFirstFailure,
+  maxBackgroundConnectionAttempts,
   requireDoubleUnsubscriptions
 } from './config'
 import logger from './logger'
@@ -79,7 +81,7 @@ function createRealtime(options = {}) {
     client: client || createCozyClient({ uri, token }),
     ...opts
   })
-  cleaner.registerFirst(() => realtime.unsubscribeAll())
+  cleaner.registerFirst(() => realtime.stop())
   return realtime
 }
 
@@ -531,6 +533,233 @@ describe('CozyRealtime', () => {
     })
   })
 
+  describe('stop', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    const enterBackoff = async server => {
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.clients()).toHaveLength(1)
+      server.lastOpenedSocket.close()
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.onconnect).toHaveBeenCalledTimes(2)
+      server.lastOpenedSocket.close()
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.clients()).toHaveLength(0)
+      expect(jest.getTimerCount()).toBe(1)
+    }
+
+    it('reports whether realtime has started before the socket is ready', () => {
+      const realtime = createRealtime()
+      expect(realtime.isStarted).toBe(false)
+
+      realtime.start()
+      expect(realtime.isStarted).toBe(true)
+      expect(realtime.hasWebSocket()).toBe(false)
+
+      realtime.stop()
+      expect(realtime.isStarted).toBe(false)
+
+      realtime.start()
+      expect(realtime.isStarted).toBe(true)
+      realtime.stop()
+    })
+
+    it('does not open a socket after the last subscription is removed during startup', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      const handler = jest.fn()
+      const ready = jest.fn()
+      realtime.on('ready', ready)
+
+      realtime.subscribe(event, type, handler)
+      const stopped = expect(
+        realtime.waitForSocketReady()
+      ).rejects.toBeUndefined()
+      realtime.unsubscribe(event, type, handler)
+      await stopped
+      await jest.advanceTimersByTimeAsync(20)
+
+      expect(server.clients()).toHaveLength(0)
+      expect(server.onconnect).not.toHaveBeenCalled()
+      expect(ready).not.toHaveBeenCalled()
+      expect(realtime.listeners('ready')).toEqual([ready])
+    })
+
+    it('clears the backoff without attempting another connection', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      realtime.subscribe(event, type, jest.fn())
+      await enterBackoff(server)
+
+      realtime.stop()
+      const pendingTimers = jest.getTimerCount()
+      await jest.advanceTimersByTimeAsync(baseWaitAfterFirstFailure + 20)
+
+      expect(server.clients()).toHaveLength(0)
+      expect(server.onconnect).toHaveBeenCalledTimes(2)
+      expect(pendingTimers).toBe(0)
+    })
+
+    it.each([
+      [defaultWebsocketURI, {}],
+      [
+        'wss://cozy.tools/sharings/drives/drive1/realtime',
+        { sharedDriveId: 'drive1' }
+      ]
+    ])(
+      'restarts %s before the old backoff expires with only the new subscriptions',
+      async (wsuri, options) => {
+        const server = createSocketServer({ wsuri })
+        const realtime = createRealtime(options)
+        const oldHandler = jest.fn()
+        const newHandler = jest.fn()
+        realtime.subscribe(event, type, oldHandler)
+        await enterBackoff(server)
+
+        realtime.stop()
+        realtime.subscribe(event, type, newHandler)
+        await jest.advanceTimersByTimeAsync(20)
+
+        expect(server.clients()).toHaveLength(1)
+        expect(realtime.isWebSocketAuthenticated()).toBe(true)
+        const socket = server.lastOpenedSocket
+        server.emitMessage(event, payload)
+        await jest.advanceTimersByTimeAsync(baseWaitAfterFirstFailure + 20)
+
+        expect(server.clients()).toEqual([socket])
+        expect(server.onconnect).toHaveBeenCalledTimes(3)
+        expect(newHandler).toHaveBeenCalledWith(doc)
+        expect(oldHandler).not.toHaveBeenCalled()
+      }
+    )
+
+    it.each(['connect', 'reconnect', 'createSocket'])(
+      'can stop a socket opened directly by %s',
+      async method => {
+        const server = createSocketServer()
+        const realtime = createRealtime()
+        await realtime[method]()
+        await jest.advanceTimersByTimeAsync(20)
+        expect(server.clients()).toHaveLength(1)
+        expect(realtime.isWebSocketAuthenticated()).toBe(true)
+
+        realtime.stop()
+        await jest.advanceTimersByTimeAsync(20)
+
+        expect(server.clients()).toHaveLength(0)
+        expect(server.onconnect).toHaveBeenCalledTimes(1)
+      }
+    )
+
+    it('does not open a replacement if a disconnected listener stops realtime', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      realtime.start()
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.clients()).toHaveLength(1)
+      realtime.once('disconnected', () => realtime.stop())
+
+      await realtime.connect()
+      await jest.advanceTimersByTimeAsync(20)
+
+      expect(server.clients()).toHaveLength(0)
+      expect(server.onconnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes the socket if the transport factory stops realtime', async () => {
+      const server = createSocketServer()
+      let socket
+      const realtime = createRealtime({
+        createWebSocket(url, protocols) {
+          socket = new WebSocket(url, protocols)
+          realtime.stop()
+          return socket
+        }
+      })
+      realtime.start()
+      await jest.advanceTimersByTimeAsync(20)
+
+      expect(socket.readyState).toBe(WebSocket.CLOSED)
+      expect(server.clients()).toHaveLength(0)
+      expect(server.onauth).not.toHaveBeenCalled()
+      expect(realtime.hasWebSocket()).toBe(false)
+    })
+
+    it('does not resolve a new ready wait from an old ready event', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      let isNextReady = false
+      realtime.start()
+      const firstReady = expect(
+        realtime.waitForSocketReady()
+      ).resolves.toBeUndefined()
+      realtime.once('ready', async () => {
+        realtime.stop()
+        realtime.start()
+        await realtime.waitForSocketReady()
+        isNextReady = true
+      })
+
+      await jest.advanceTimersByTimeAsync(4)
+      await firstReady
+      expect(server.onconnect).toHaveBeenCalledTimes(1)
+      expect(isNextReady).toBe(false)
+
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.onconnect).toHaveBeenCalledTimes(2)
+      expect(isNextReady).toBe(true)
+    })
+
+    it('closes the live socket and clears its pending success timer', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      const closed = jest.fn()
+      realtime.on('close', closed)
+      realtime.subscribe(event, type, jest.fn())
+      await jest.advanceTimersByTimeAsync(20)
+      expect(server.clients()).toHaveLength(1)
+      expect(jest.getTimerCount()).toBe(1)
+
+      realtime.stop()
+      await jest.advanceTimersByTimeAsync(20)
+
+      expect(server.hasClosedLastSocket()).toBe(true)
+      expect(server.clients()).toHaveLength(0)
+      expect(closed).toHaveBeenCalledTimes(1)
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    it('does not deliver the rest of an old message after a handler stops realtime', async () => {
+      const server = createSocketServer()
+      const realtime = createRealtime()
+      const oldHandler = jest.fn()
+      const newHandler = jest.fn()
+      realtime.subscribe(event, type, () => {
+        realtime.stop()
+        realtime.subscribe(event, type, newHandler)
+      })
+      realtime.subscribe(event, type, oldHandler)
+      await jest.advanceTimersByTimeAsync(20)
+
+      server.emitMessage(event, payload)
+      await jest.advanceTimersByTimeAsync(20)
+
+      expect(server.clients()).toHaveLength(1)
+      expect(server.onconnect).toHaveBeenCalledTimes(2)
+      expect(oldHandler).not.toHaveBeenCalled()
+      expect(newHandler).not.toHaveBeenCalled()
+      server.emitMessage(event, payload)
+      await jest.advanceTimersByTimeAsync(20)
+      expect(newHandler).toHaveBeenCalledWith(doc)
+    })
+  })
+
   describe('with sharedDriveId', () => {
     it('creates a WebSocket using the shared drive URL when provided', async () => {
       const createWebSocket = jest.fn()
@@ -782,35 +1011,43 @@ describe('CozyRealtime', () => {
   })
 
   describe('background reconnection give-up', () => {
-    it('stops a background realtime after too many failed attempts instead of reconnecting forever', () => {
-      const realtime = createRealtime({
-        background: true,
-        sharedDriveId: 'drive1'
-      })
-      const stopSpy = jest.spyOn(realtime, 'stop')
-      const connectSpy = jest
-        .spyOn(realtime, 'connect')
-        .mockImplementation(() => {})
-      realtime.retryManager.retries = 999
-
-      realtime.reconnect()
-
-      expect(stopSpy).toHaveBeenCalled()
-      expect(connectSpy).not.toHaveBeenCalled()
+    beforeEach(() => {
+      jest.useFakeTimers()
     })
 
-    it('keeps reconnecting a foreground realtime regardless of the attempt count', () => {
-      const realtime = createRealtime()
-      const stopSpy = jest.spyOn(realtime, 'stop')
-      const connectSpy = jest
-        .spyOn(realtime, 'connect')
-        .mockImplementation(() => {})
-      realtime.retryManager.retries = 999
-
-      realtime.reconnect()
-
-      expect(stopSpy).not.toHaveBeenCalled()
-      expect(connectSpy).toHaveBeenCalled()
+    afterEach(() => {
+      jest.useRealTimers()
     })
+
+    it.each([true, false])(
+      'only gives up at the retry limit in background mode (background=%s)',
+      async background => {
+        const server = createSocketServer()
+        const realtime = createRealtime({ background })
+        const closed = jest.fn()
+        realtime.on('close', closed)
+        realtime.start()
+        await jest.advanceTimersByTimeAsync(20)
+
+        for (
+          let attempt = 0;
+          attempt <= maxBackgroundConnectionAttempts;
+          attempt++
+        ) {
+          expect(server.clients()).toHaveLength(1)
+          server.lastOpenedSocket.close()
+          const wait =
+            attempt === 0 ? 0 : baseWaitAfterFirstFailure * 2 ** (attempt - 1)
+          await jest.advanceTimersByTimeAsync(wait + 20)
+        }
+
+        expect(server.clients()).toHaveLength(background ? 0 : 1)
+        expect(server.onconnect).toHaveBeenCalledTimes(
+          maxBackgroundConnectionAttempts + (background ? 1 : 2)
+        )
+        expect(closed).toHaveBeenCalledTimes(background ? 1 : 0)
+        if (background) expect(jest.getTimerCount()).toBe(0)
+      }
+    )
   })
 })

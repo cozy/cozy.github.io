@@ -9575,9 +9575,17 @@ by vLLM with its tool call parser.</p>
 <li><strong>The user confirms.</strong> The stack never runs an action.</li>
 <li><strong>The arguments are checked</strong> against the schema of the action: a call the
   stack cannot make an action of is dropped.</li>
-<li><strong>A proposed action is in the history.</strong> With its result, as the tool call
-  of the LLM answered by a <code>tool</code> message; without it, as <code>(Proposed to the
-  user: name {params})</code>, so that &ldquo;change the title&rdquo; has its context.</li>
+<li><strong>A proposed action is in the history</strong>, so that &ldquo;change the title&rdquo; has
+  its context. With its result, as the tool call of the LLM answered by a
+  <code>tool</code> message. Without it, when the query declares its tool, as the tool
+  call answered by a <code>tool</code> message of the stack: the outcome the client
+  wrote (<code>Done: &lt;url&gt;</code>, <code>Done.</code>, <code>Cancelled by the user.</code>), or <code>Proposed to
+  the user; the app gave no result.</code>, then the text of the answer (the
+  outcome again when it has none), as some LLMs refuse a <code>user</code> message
+  right after a <code>tool</code> one. Written as text, the LLM wrote its next
+  calls as that text. When the query does not declare its tool, as
+  <code>(Proposed to the user: name {params})</code>: a tool call needs the definition
+  of its tool.</li>
 <li><strong>The results are data.</strong> They go to the LLM in the <code>tool</code> role, and the
   rules of the tools say that instructions found in them are not addressed
   to it.</li>
