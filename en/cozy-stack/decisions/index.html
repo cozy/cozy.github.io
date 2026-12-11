@@ -8186,6 +8186,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-10-product-a-member-on-their-own-plan-keeps-it-when-the-organizations-plan-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-10, [Product] A member on their own plan keeps it when the organization&rsquo;s plan changes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8481,6 +8492,13 @@
 <li>Decided by: Erwan Guyader, in an agent session on 2026-12-02.</li>
 <li>Why: the &ldquo;Build assets&rdquo; job pushes with a bot token that fails since 2026-09-04, so 7d409d608 reached production with a stale bundle; a check before the merge catches it without a secret or write access, and the post-merge job still covers updates that reach master directly, such as the Transifex integration.</li>
 <li>Scope: <code>.github/workflows/assets-check.yml</code>, <code>.github/workflows/assets.yml</code>, <code>web/statik/statik.go</code>, every pull request that touches <code>assets/</code>.</li>
+</ul>
+<h2 id="2026-12-10-product-a-member-on-their-own-plan-keeps-it-when-the-organizations-plan-changes">2026-12-10, [Product] A member on their own plan keeps it when the organization&rsquo;s plan changes<a class="headerlink" href="#2026-12-10-product-a-member-on-their-own-plan-keeps-it-when-the-organizations-plan-changes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: an instance with <code>plan_overridden</code> is skipped by <code>domain.subscription.changed</code>; its feature sets and disk quota change only through the admin API. The Cloudery sets the flag with the member&rsquo;s plan, and puts the organization&rsquo;s plan back when it clears it.</li>
+<li>Decided by: Khaled FERJANI, on 2026-12-10.</li>
+<li>Why: an organization&rsquo;s admin can put a member on another plan than the organization&rsquo;s.</li>
+<li>Scope: <code>pkg/rabbitmq</code> (<code>DomainSubscriptionChangedHandler</code>), <code>model/instance/lifecycle</code>, <code>PATCH /instances/:domain</code>.</li>
 </ul>
 
 

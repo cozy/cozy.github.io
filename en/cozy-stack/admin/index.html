@@ -12727,6 +12727,11 @@ query string; only the ones provided are updated.</p>
 <td>Disk quota in bytes</td>
 </tr>
 <tr>
+<td><code>feature_sets</code></td>
+<td>string</td>
+<td>Feature sets, comma-separated</td>
+</tr>
+<tr>
 <td><code>OnboardingFinished</code></td>
 <td>bool</td>
 <td><code>true</code> or <code>false</code> — whether onboarding is finished</td>
@@ -12740,6 +12745,11 @@ query string; only the ones provided are updated.</p>
 <td><code>Blocked</code></td>
 <td>bool</td>
 <td><code>true</code> or <code>false</code> — block or unblock the instance</td>
+</tr>
+<tr>
+<td><code>PlanOverridden</code></td>
+<td>bool</td>
+<td><code>true</code> or <code>false</code>: the member keeps their own plan when the organization&rsquo;s plan changes (<code>domain.subscription.changed</code> skips the instance)</td>
 </tr>
 <tr>
 <td><code>FromCloudery</code></td>
@@ -12764,6 +12774,13 @@ query string; only the ones provided are updated.</p>
 <p>To block an instance with a reason:</p>
 <div class="highlight"><pre><span></span><code><span class="nf">PATCH</span> <span class="nn">/instances/john.mycozy.cloud?Blocked=true&amp;BlockingReason=PAYMENT_FAILED</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>
+<p>To put a member on their own plan, send the flag with the plan in one request:</p>
+<div class="highlight"><pre><span></span><code><span class="nf">PATCH</span> <span class="nn">/instances/john.mycozy.cloud?PlanOverridden=true&amp;feature_sets=member-plan&amp;DiskQuota=7000000000&amp;FromCloudery=true</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</code></pre></div>
+<p>Clearing the flag (<code>PlanOverridden=false</code>) keeps the member&rsquo;s current plan:
+send the organization&rsquo;s <code>feature_sets</code> and <code>DiskQuota</code> in the same request.
+A stack older than this flag drops it when it writes the instance, so set it
+only once every stack runs a version that knows it.</p>
 <h4 id="response_3">Response<a class="headerlink" href="#response_3" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">200</span> <span class="ne">OK</span>
 </code></pre></div>
