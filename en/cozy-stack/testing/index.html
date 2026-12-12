@@ -7931,9 +7931,13 @@ Keep Go tests near their packages and reuse <code>tests/testutils</code>. Keep u
 coverage; replace brittle waits and shared state incrementally. Retire legacy
 scalability scripts only when their coverage has an identified replacement.</p>
 <h2 id="go-test-shards">Go test shards<a class="headerlink" href="#go-test-shards" title="Permanent link">&para;</a></h2>
-<p>The Go workflow runs four isolated jobs for each supported Go/CouchDB pair.
-Each job has its own CouchDB, Redis, and OpenSearch. Packages run serially
-with <code>-p 1</code> because some tests change global databases.</p>
+<p>The Go workflow runs one job for each supported Go/CouchDB pair. The job runs
+four shards at the same time, each with its own CouchDB; they share Redis and
+OpenSearch. Inside a shard, packages run serially with <code>-p 1</code> because some
+tests change global databases.</p>
+<p>Tests in different shards must not share Redis keys or channels (pub/sub
+channels ignore the database number), and must use a unique OpenSearch index
+prefix.</p>
 <table>
 <thead>
 <tr>
@@ -7965,9 +7969,11 @@ with <code>-p 1</code> because some tests change global databases.</p>
 scripts/go-test-shard-test.sh
 </code></pre></div>
 <p>The selection comes from <code>go list ./...</code>; new packages enter the corresponding
-group automatically. CI uploads <code>go test -json</code> output for every shard, including
-failed runs, to retain per-test timings. <code>make unit-tests</code> remains the local
-short-test command.</p>
+group automatically. The job log shows each package starting and finishing,
+with its shard number. A failed shard has a log group with stderr, build errors,
+package-level failures and output from failed or unfinished tests. The artifact for
+each Go version contains the full <code>go test -json</code> stream and stderr for each
+shard. <code>make unit-tests</code> remains the local short-test command.</p>
 <h2 id="drive-web-e2e-on-demand">Drive web E2E on demand<a class="headerlink" href="#drive-web-e2e-on-demand" title="Permanent link">&para;</a></h2>
 <p>Add <code>e2e:web</code> to a same-repository PR to build its merge commit and call Drive&rsquo;s
 existing four-shard web E2E workflow. Remove and re-add the label to test a newer

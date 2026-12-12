@@ -7292,6 +7292,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#post-sharingsdrivesidfile-idcopy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /sharings/drives/:id/:file-id/copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#post-sharingsdrivesmove" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9045,6 +9056,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#post-sharingsdrivesidfile-idcopy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /sharings/drives/:id/:file-id/copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#post-sharingsdrivesmove" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9926,6 +9948,9 @@ member:</p>
 <li><code>PATCH</code> (metadata update, rename) requires effective write on the source
   item; a move (the <code>parent</code> relationship) additionally requires effective
   write on the destination folder;</li>
+<li><code>POST /sharings/drives/:id/:file-id/copy</code> requires effective read on the
+  source file, which must be in the drive, and effective write on the
+  destination folder;</li>
 <li>open routes (<code>GET /sharings/drives/:id/notes/:file-id/open</code>, <code>GET
   /sharings/drives/:id/office/:file-id/open</code>, <code>GET
   /sharings/drives/:id/editor/:file-id/open</code>) require effective read on the
@@ -10203,6 +10228,12 @@ drives return <code>422 Unprocessable Entity</code>.</p>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
+<h3 id="post-sharingsdrivesidfile-idcopy">POST /sharings/drives/:id/:file-id/copy<a class="headerlink" href="#post-sharingsdrivesidfile-idcopy" title="Permanent link">&para;</a></h3>
+<p>Duplicates a file.</p>
+<p>Identical call to <a href="../files/#post-filesfile-idcopy"><code>POST /files/:file-id/copy</code></a> but over a shared drive.
+See there for request and response examples, the only difference is the URL.</p>
+<p>This route is supported only for directory-root shared drives. File-root shared
+drives return <code>422 Unprocessable Entity</code>.</p>
 <h3 id="post-sharingsdrivesmove">POST /sharings/drives/move<a class="headerlink" href="#post-sharingsdrivesmove" title="Permanent link">&para;</a></h3>
 <p>Move or copy a file or a directory between locations (personal drive and/or shared drives).</p>
 <p>Supported flows:</p>

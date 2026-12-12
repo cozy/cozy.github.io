@@ -9335,9 +9335,9 @@ are separate operations: an interruption can leave a complete file that the
 worker will not reuse or overwrite. There is no migration recovery.</p>
 <p>With Redis jobs, scanners coordinate with a <code>locks:</code> lease on the jobs Redis
 backend, even if instance locks are stored elsewhere. The jobs Redis ACL must
-allow the standard lock operations (<code>SET</code>, <code>GET</code>, <code>PEXPIRE</code>, <code>DEL</code> and <code>EVAL</code>)
-on that lease key, and queue length reads on both report queues. To suppress
-repeated scans, also allow <code>EXISTS</code> and <code>SET</code> with expiration on
+allow the standard lock operations (<code>SET</code>, <code>GET</code>, <code>PEXPIRE</code>, <code>DEL</code>, <code>TYPE</code> and
+<code>EVAL</code>) on that lease key, and queue length reads on both report queues. To
+suppress repeated scans, also allow <code>EXISTS</code> and <code>SET</code> with expiration on
 <code>j/expired-link-report-mail/scanned/*</code>. If access to the marker fails, scanning
 and queuing can still proceed. A jobs backend configured with multiple
 <code>redis.addrs</code> and no <code>redis.master</code> can use Redis
