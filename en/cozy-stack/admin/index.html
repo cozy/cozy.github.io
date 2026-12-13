@@ -7205,6 +7205,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#fields_of_other_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fields_of_other_mode
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11953,6 +11964,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#fields_of_other_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fields_of_other_mode
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13774,6 +13796,15 @@ the missing document was created or modified in the last 5 minutes, the check is
 skipped as we expect the synchronization to happen later.
 The member&rsquo;s domain will be available in the <code>member</code> attribute and the complete
 missing owner document in <code>ownerDoc</code>.</p>
+<h5 id="fields_of_other_mode">fields_of_other_mode<a class="headerlink" href="#fields_of_other_mode" title="Permanent link">&para;</a></h5>
+<p>This will be raised if a sharing has fields that only the other mode sets:
+<code>triggers</code> for a shared drive, or <code>drive_root_type</code>, <code>org_drive</code> and a
+<code>drive_token</code> in the credentials for a synchronized share. The names of these
+fields will be available in the <code>fields</code> attribute, and the mode of the sharing
+in <code>drive</code>.</p>
+<p>The stack checks the mode before it sets these fields, so such a sharing was
+written by hand, by an older version of the stack, or imported: it is not the
+sign of a setup that stopped halfway.</p>
 <p>===</p>
 <p>Other error types include <code>missing_trigger_on_active_sharing</code>,
 <code>trigger_on_inactive_sharing</code>, <code>not_enough_members</code>, <code>mail_not_sent</code>,

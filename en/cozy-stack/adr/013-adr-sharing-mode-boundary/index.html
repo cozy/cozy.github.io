@@ -7895,7 +7895,7 @@
 
 <h1 id="adr-treat-the-sharing-mode-as-a-boundary">ADR: Treat the sharing mode as a boundary<a class="headerlink" href="#adr-treat-the-sharing-mode-as-a-boundary" title="Permanent link">&para;</a></h1>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
-<p>Proposed</p>
+<p>Accepted</p>
 <h2 id="date">Date<a class="headerlink" href="#date" title="Permanent link">&para;</a></h2>
 <p>2026-12-03</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -7916,7 +7916,7 @@
 <ol>
 <li><strong>The mode never changes.</strong> <code>drive</code> is set when the sharing is created. The only path that can change it today is the conflict branch of <code>CreateRequest</code>: a second <code>PUT /sharings/:sharing-id</code> replaces a pending recipient document. That branch refuses an update with a different <code>drive</code>. A document without <code>drive</code> is a synchronized share, so existing documents need no migration.</li>
 <li><strong>Every entry point checks the mode.</strong>
-   - Replication routes: synchronized shares only, except <code>PUT /sharings/:sharing-id/metadata</code>, which both modes use. A new middleware checks this.
+   - Replication routes: synchronized shares only, except <code>PUT /sharings/:sharing-id/metadata</code>, which both modes use. A wrapper around their handlers checks this.
    - Drive routes (<code>/sharings/drives/:id/*</code>): drives only. They already check it in <code>proxy</code>, <code>Ws</code> and <code>AcceptSharedDrive</code>, and keep their answers. <code>POST /sharings/drives/move</code> is a drive route too: it takes its sharings in the body and checks them in <code>checkSharedDrivePermission</code>.
    - The other <code>/sharings/:sharing-id</code> routes (answer, members, groups, revocation, metadata, discovery) accept both modes. A few <code>/sharings</code> routes have no sharing to check, such as <code>POST /</code> and <code>GET /news</code>.
    - The authorize pages of a recipient (<code>GET</code> and <code>POST /auth/authorize/sharing</code>, <code>GET /auth/authorize/sharing/:sharing-id/cancel</code>) accept both modes.
@@ -7940,7 +7940,7 @@
   end
   subgraph syncside["Synchronized share"]
     rroutes["Replication routes"]
-    sgate["sync-only middleware&lt;br/&gt;after the permission check"]
+    sgate["sync-only wrapper&lt;br/&gt;after the permission check"]
     jobs["Replicate and upload jobs,&lt;br/&gt;same-stack upload"]
     replicator["Replicator&lt;br/&gt;refuses a drive"]
     smode["syncMode&lt;br/&gt;triggers, io.cozy.shared, sharing folder,&lt;br/&gt;sequence numbers, notes, Bitwarden"]
@@ -7970,17 +7970,19 @@
 </ul>
 <p>Today this code is spread over <code>model/sharing</code> (create a code for a member, find the member of a code, remove a member&rsquo;s codes, expire the docs on revocation), <code>web/middlewares</code> (refuse the code of a revoked member) and the token type checks of <code>web/permissions</code> and <code>web/sharings</code>. It moves to one place in <code>model/sharing</code>. <code>cleanupMember</code> and <code>cleanupSharing</code> call it, and a mode adds no permission code of its own.
 - <strong>Mode checks.</strong>
-  - The sync-only middleware runs after the permission middlewares, so a caller without a valid token can&rsquo;t tell a drive from a missing sharing. It also stores the sharing it loaded, so the handlers don&rsquo;t read it again.
+  - The sync-only wrapper runs after the permission middlewares, so a caller without a valid token can&rsquo;t tell a drive from a missing sharing. It also gives the sharing it loaded to the handler, so the handlers don&rsquo;t read it again.
   - The drive routes keep their checks in <code>proxy</code>, <code>Ws</code> and <code>AcceptSharedDrive</code>, with today&rsquo;s answers.
   - The replicator&rsquo;s entry functions refuse a drive, for the jobs and the same-stack upload that skip the routes.
 - <strong><code>sharingMode</code>.</strong> An unexported interface in <code>model/sharing</code>, with one implementation per mode. <code>s.mode()</code> picks it from <code>drive</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">sharingMode</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">setupRecipient</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
-<span class="w">    </span><span class="nx">setupMember</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">Member</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
-<span class="w">    </span><span class="nx">cleanupMember</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">Member</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
+<span class="w">    </span><span class="nx">setupMember</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">Member</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">cleanupMember</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">Member</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Credentials</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
+<span class="w">    </span><span class="nx">revocationToken</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><span class="nx">Member</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">Credentials</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="w">    </span><span class="nx">cleanupSharing</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
-<span class="w">    </span><span class="nx">cleanupRecipient</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
-<span class="w">    </span><span class="nx">check</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">skipFSConsistency</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kd">interface</span><span class="p">{}</span>
+<span class="w">    </span><span class="nx">cleanupRecipient</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">shortcutCleared</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">cleanupRecipientFiles</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">check</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Sharing</span><span class="p">,</span><span class="w"> </span><span class="nx">skipFSConsistency</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kd">interface</span><span class="p">{},</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="p">}</span>
 </code></pre></div>
 <table>
@@ -7993,23 +7995,31 @@
 <tbody>
 <tr>
 <td><code>setupRecipient</code></td>
-<td><code>SetupReceiver</code>, <code>AcceptDrive</code>, <code>AddShortcut</code></td>
+<td><code>SetupReceiver</code></td>
 </tr>
 <tr>
 <td><code>setupMember</code></td>
-<td><code>Setup</code>, on the owner</td>
+<td><code>Setup</code>, on the owner. It runs in a goroutine and logs its errors</td>
 </tr>
 <tr>
 <td><code>cleanupMember</code></td>
-<td><code>revokeMember</code>, <code>RevokeGroup</code>, <code>NotifyMemberRevocation</code></td>
+<td><code>revokeMember</code></td>
+</tr>
+<tr>
+<td><code>revocationToken</code></td>
+<td><code>NotifyMemberRevocation</code></td>
 </tr>
 <tr>
 <td><code>cleanupSharing</code></td>
-<td><code>revoke</code>, <code>NoMoreRecipient</code>, <code>deleteRevokedDriveSharing</code>, <code>revokeTrashed</code> on the owner</td>
+<td><code>NoMoreRecipient</code></td>
 </tr>
 <tr>
 <td><code>cleanupRecipient</code></td>
-<td><code>RevokeRecipientBySelf</code>, <code>RevokeByNotification</code>, <code>revokeTrashed</code> on a recipient</td>
+<td><code>RevokeByNotification</code></td>
+</tr>
+<tr>
+<td><code>cleanupRecipientFiles</code></td>
+<td><code>RevokeRecipientBySelf</code>. A failure is logged here, and stops the revocation in <code>cleanupRecipient</code></td>
 </tr>
 <tr>
 <td><code>check</code></td>
@@ -8017,6 +8027,12 @@
 </tr>
 </tbody>
 </table>
+<p>Each branch moved as it was, so the existing tests prove that nothing changed. Some code that reads <code>drive</code> did not move, because moving it would change a behaviour:</p>
+<ul>
+<li><code>AcceptDrive</code> and <code>AddShortcut</code>: the shortcut of a drive is created before the recipient&rsquo;s setup.</li>
+<li><code>RevokeGroup</code>, <code>revokeTrashed</code>, and the call to <code>deleteRevokedDriveSharing</code> in <code>revoke</code>.</li>
+<li>The steps that both modes run today, even when they only matter to a synchronized share.</li>
+</ul>
 <p>Rules that differ by mode go in that mode&rsquo;s implementation, such as notifying a drive member who has not accepted yet, or keeping an empty organization drive active.</p>
 <p>Why an interface and not more <code>if s.Drive</code>: a step added to <code>sharingMode</code> doesn&rsquo;t build until both modes implement it, just as the route test catches a route with no mode. One interface, two implementations and one picker is the smallest model that gives this.</p>
 <p>After the change, <code>drive</code> is still read directly by the mode checks and <code>s.mode()</code>. It is also read by code that only changes how a sharing is shown or opened (titles, opening a file, effective access), and by protocol and permission rules that differ by mode:</p>
@@ -8040,7 +8056,7 @@
 <li>A new kind of code or link for a sharing goes in the sharing permissions part, not in a mode.</li>
 </ul>
 <h2 id="first-change">First change<a class="headerlink" href="#first-change" title="Permanent link">&para;</a></h2>
-<p>Add the sync-only middleware on the replication routes, and the route test. Move the mode checks of the replication handlers into the middleware.</p>
+<p>Add the sync-only wrapper on the replication routes, and the route test. Move the mode checks of the replication handlers into the wrapper.</p>
 <p>Make <code>AskReupload</code> skip drives. Today it asks the other member to reupload every sharing with files, drives included. A stack that is not upgraded yet still gets a 403 for its drives, which it only logs.</p>
 <p>Test that a drive gets a 403 on every replication route except <code>PUT /sharings/:sharing-id/metadata</code>, which still answers 204, and that the drive routes keep their answers for a synchronized share.</p>
 <p>This closes the route part of the bug class above. Recipient revocation already has one branch per mode on master.</p>
