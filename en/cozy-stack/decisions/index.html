@@ -8351,6 +8351,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-11-infra-the-load-vm-runs-dispatched-campaigns-in-tmux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-11, [Infra] The load VM runs dispatched campaigns in tmux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-13-infra-a-forced-dev-campaign-stop-retains-the-lock-through-k6-cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-13, [Infra] A forced DEV campaign stop retains the lock through k6 cleanup
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8752,6 +8774,20 @@
 <li>Decided by: Anton Shepilov (author), in an agent session on 2026-12-11, <a href="https://github.com/linagora/cozy-stack/pull/5611#discussion_r4886830437">review comment</a>.</li>
 <li>Why: the organization&rsquo;s plan is written on every member, so with the manager first a cluster admin could not change a flag of the plan for one organization.</li>
 <li>Scope: <code>model/feature</code> (<code>GetFlags</code>, <code>resolveEnabled</code>).</li>
+</ul>
+<h2 id="2026-12-11-infra-the-load-vm-runs-dispatched-campaigns-in-tmux">2026-12-11, [Infra] The load VM runs dispatched campaigns in tmux<a class="headerlink" href="#2026-12-11-infra-the-load-vm-runs-dispatched-campaigns-in-tmux" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the runner user&rsquo;s existing tmux server supervises each dispatched DEV campaign. This replaces the systemd user manager in the cancellation rule of “GitHub dispatches shared DEV load tests to the load VM” (2026-12-10).</li>
+<li>Decided by: Anton Shepilov, in a private discussion on 2026-12-11.</li>
+<li>Why: the VM&rsquo;s PAM configuration prevents the user manager from starting. The runner already runs in tmux, which can keep the campaign alive while it stops k6 and cleans up under the shared DEV lock.</li>
+<li>Scope: the manual DEV load workflow and the load VM.</li>
+</ul>
+<h2 id="2026-12-13-infra-a-forced-dev-campaign-stop-retains-the-lock-through-k6-cleanup">2026-12-13, [Infra] A forced DEV campaign stop retains the lock through k6 cleanup<a class="headerlink" href="#2026-12-13-infra-a-forced-dev-campaign-stop-retains-the-lock-through-k6-cleanup" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: after 15 minutes of graceful shutdown, the load VM stops the remaining campaign processes and removes its k6 containers before releasing the shared DEV lock.</li>
+<li>Decided by: Anton Shepilov, accepting the <a href="https://github.com/linagora/cozy-stack/pull/5618#discussion_r4891179690">PR review</a> on 2026-12-13.</li>
+<li>Why: a container can keep sending requests after its Compose client exits.</li>
+<li>Scope: dispatched campaigns on shared DEV. Docker outages delay lock release until the supervisor can verify cleanup.</li>
 </ul>
 
 
