@@ -10530,6 +10530,9 @@ permissions, the user will be asked to type their password to confirm the
 action (even if they are already logged-in). If the 2FA is activated, the code
 will be asked too. This strong action seems adequate for authorizing to erase
 the data in the Cozy before importing data from another Cozy.</p>
+<p>The redirect URI must be on the move service of the instance (same scheme and
+host as <code>move.url</code> in the config, or <code>move_url</code> in the context): any other one
+is refused with a 400.</p>
 <h4 id="request-get">Request GET<a class="headerlink" href="#request-get" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">GET</span> <span class="nn">/auth/authorize/move?state=8d560d60&amp;client_id=oauth-client-2&amp;redirect_uri=https://move.cozycloud.cc/callback/target</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Server</span><span class="o">:</span> <span class="l">target.cozy.example</span>
@@ -10543,7 +10546,7 @@ the data in the Cozy before importing data from another Cozy.</p>
 <span class="na">Server</span><span class="o">:</span> <span class="l">target.cozy.example</span>
 <span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/x-www-form-urlencoded</span>
 
-<span class="nt">passphrase</span><span class="o">=</span><span class="s">hashed</span><span class="p">&amp;</span><span class="nt">state</span><span class="o">=</span><span class="s">8d560d60</span><span class="p">&amp;</span><span class="nt">client_id</span><span class="o">=</span><span class="s">oauth-client-2</span><span class="p">&amp;</span><span class="nt">csrf_token</span><span class="o">=</span><span class="s">johw6Sho</span><span class="p">&amp;</span><span class="nt">redirect_uri</span><span class="o">=</span><span class="s">https%3A%2F%2Fmove.cozycloud.cc%2Fcallback%2Ftarget</span>
+<span class="nt">passphrase</span><span class="o">=</span><span class="s">hashed</span><span class="p">&amp;</span><span class="nt">state</span><span class="o">=</span><span class="s">8d560d60</span><span class="p">&amp;</span><span class="nt">client_id</span><span class="o">=</span><span class="s">oauth-client-2</span><span class="p">&amp;</span><span class="nt">csrf_token</span><span class="o">=</span><span class="s">johw6Sho</span><span class="p">&amp;</span><span class="nt">redirect</span><span class="o">=</span><span class="s">https%3A%2F%2Fmove.cozycloud.cc%2Fcallback%2Ftarget</span>
 </code></pre></div>
 <h4 id="response-post">Response POST<a class="headerlink" href="#response-post" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">200</span> <span class="ne">OK</span>

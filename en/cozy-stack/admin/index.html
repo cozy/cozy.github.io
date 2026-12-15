@@ -13457,7 +13457,9 @@ instance that was never indexed, this job indexes all its files.</p>
 <h3 id="post-instancesdomainsearchreset">POST /instances/:domain/search/reset<a class="headerlink" href="#post-instancesdomainsearchreset" title="Permanent link">&para;</a></h3>
 <p>Deletes the <code>search-index</code> checkpoint of the instance, and launches a
 <code>search-index</code> job that indexes all its files again. Its search documents are
-overwritten or deleted by the job, so the search still works meanwhile.</p>
+updated or deleted by the job, so the search still works meanwhile. The fields
+that the job does not write, like the content of the files, are kept: only
+<code>cozy-stack search rebuild</code> clears them.</p>
 <h4 id="request_25">Request<a class="headerlink" href="#request_25" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/instances/alice.cozy.localhost/search/reset</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>

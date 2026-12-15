@@ -10605,7 +10605,8 @@ must call <code>PATCH /jobs/:job-id</code> when the job is completed (success or
 </code></pre></div>
 <h4 id="permissions_7">Permissions<a class="headerlink" href="#permissions_7" title="Permanent link">&para;</a></h4>
 <p>To use this endpoint, an application needs a permission on the type
-<code>io.cozy.triggers</code> for the verb <code>POST</code>.</p>
+<code>io.cozy.triggers</code> for the verb <code>POST</code>. A trigger of a worker reserved to the
+stack can only be launched from the command line.</p>
 <h3 id="delete-jobstriggerstrigger-id">DELETE /jobs/triggers/:trigger-id<a class="headerlink" href="#delete-jobstriggerstrigger-id" title="Permanent link">&para;</a></h3>
 <p>Delete a trigger given its ID.</p>
 <h4 id="request_12">Request<a class="headerlink" href="#request_12" title="Permanent link">&para;</a></h4>
@@ -10718,6 +10719,7 @@ Some parameters can be given to this route:</p>
 <li>&ldquo;2M&rdquo; will keep jobs up to 2 months</li>
 <li><code>workers</code> is a comma-separated list of workers to apply the purge job.</li>
 </ul>
+<p>The 50 newest jobs of each state are kept for each worker.</p>
 <h4 id="request_16">Request<a class="headerlink" href="#request_16" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">DELETE</span> <span class="nn">/jobs/purge</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Accept</span><span class="o">:</span> <span class="l">application/json</span>

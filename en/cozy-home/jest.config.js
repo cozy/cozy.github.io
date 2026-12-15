@@ -15,7 +15,7 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1'
   },
   setupFilesAfterEnv: ['<rootDir>/test/jestLib/setup.js'],
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/test/jestLib/jsdom-environment.js',
   testEnvironmentOptions: {
     url: 'http://cozy.localhost:8080/'
   },

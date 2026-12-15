@@ -10960,6 +10960,8 @@ no intent parameter).</p>
 <p><a href="https://docs.cozy.io/en/cozy-doctypes/docs/io.cozy.sharings/">See the doc on io.cozy.sharings for in-depth explanation of all attributes</a>.</p>
 <p>To create a sharing, no permissions on <code>io.cozy.sharings</code> are needed: an
 application can create a sharing on the documents for whose it has a permission.</p>
+<p>A rule on <code>io.cozy.accounts</code> is refused with <code>400 Bad Request</code>, and a recipient
+refuses a sharing request with such a rule.</p>
 <h5 id="request">Request<a class="headerlink" href="#request" title="Permanent link">&para;</a></h5>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/sharings/</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Host</span><span class="o">:</span> <span class="l">alice.example.net</span>

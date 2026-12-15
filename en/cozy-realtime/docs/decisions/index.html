@@ -7768,6 +7768,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#2026-12-11-tech-tests-run-on-jsdom-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-11, [Tech] Tests run on jsdom 31
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7797,6 +7808,13 @@
 <li>Decided by: doubleface (author), following JF-Cozy&rsquo;s <a href="https://github.com/linagora/cozy-libs/pull/3272#discussion_r4841744564">transport</a> and <a href="https://github.com/linagora/cozy-libs/pull/3272#discussion_r4841746380">callback</a> review.</li>
 <li>Why: providers can observe transport activity without changing which realtime run owns the event; lifecycle changes belong at the explicit callback boundaries.</li>
 <li>Scope: cozy-realtime, all platforms, including custom loggers and WebSocket adapters.</li>
+</ul>
+<h2 id="2026-12-11-tech-tests-run-on-jsdom-31">2026-12-11, [Tech] Tests run on jsdom 31<a class="headerlink" href="#2026-12-11-tech-tests-run-on-jsdom-31" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the Jest tests of cozy-realtime run on jsdom 31, through the environment <code>jest-environment-jsdom.js</code> at the repo root, which replaces <code>jest-environment-jsdom</code> (it bundles jsdom 26).</li>
+<li>Decided by: Crash&ndash; (CTO), Paseo session, 2026-12-11.</li>
+<li>Why: jsdom 31 is faster than jsdom 26 and closer to what browsers do.</li>
+<li>Scope: cozy-realtime, all its specs; the environment is shared by the packages that run DOM tests in the monorepo.</li>
 </ul>
 
 

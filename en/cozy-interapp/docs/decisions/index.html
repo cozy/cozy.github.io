@@ -7751,6 +7751,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-11-tech-tests-run-on-jsdom-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-11, [Tech] Tests run on jsdom 31
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -7772,6 +7791,13 @@
 <h1 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h1>
 <p>Decisions taken on cozy-interapp, oldest first. Append only: a decision that changes gets a new entry that replaces the old one and cites it. Entry format: the <code>twake-decisions</code> skill of <a href="https://github.com/linagora/twake-guidelines/blob/main/skills/twake-decisions/SKILL.md">linagora/twake-guidelines</a>.</p>
 <p>Categories: UX, UI, Product, Architecture, Infra, Tech.</p>
+<h2 id="2026-12-11-tech-tests-run-on-jsdom-31">2026-12-11, [Tech] Tests run on jsdom 31<a class="headerlink" href="#2026-12-11-tech-tests-run-on-jsdom-31" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the Jest tests of cozy-interapp run on jsdom 31, through the environment <code>jest-environment-jsdom.js</code> at the repo root, which replaces <code>jest-environment-jsdom</code> (it bundles jsdom 26).</li>
+<li>Decided by: Crash&ndash; (CTO), Paseo session, 2026-12-11.</li>
+<li>Why: jsdom 31 is faster than jsdom 26 and closer to what browsers do.</li>
+<li>Scope: cozy-interapp, all its specs; the environment is shared by the packages that run DOM tests in the monorepo.</li>
+</ul>
 
 
 

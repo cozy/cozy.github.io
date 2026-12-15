@@ -9034,7 +9034,9 @@ care of it later.</p>
 <li>A list of sharing <code>rules</code>, each rule being composed of:<ul>
 <li>a <code>title</code>, that will be displayed to the recipients before they accept
     the sharing</li>
-<li>a <code>doctype</code> (and a <code>mime</code> if the doctype is <code>io.cozy.files</code>)</li>
+<li>a <code>doctype</code> (and a <code>mime</code> if the doctype is <code>io.cozy.files</code>); the
+    accounts (<code>io.cozy.accounts</code>) cannot be shared, as the stack seals
+    their credentials with its own keys</li>
 <li>a <code>selector</code> (by default, it’s the <code>id</code>) and <code>values</code> (one identifier, a
     list of identifiers, files and folders inside a folder, files that are
     referenced by the same document, documents bound to a previous sharing

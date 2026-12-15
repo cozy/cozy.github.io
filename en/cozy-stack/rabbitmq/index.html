@@ -6925,6 +6925,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#quota-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        quota exchange
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8159,6 +8170,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#quota-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        quota exchange
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8543,6 +8565,40 @@ messages; if no queue is bound when the Stack publishes, the user receives
   see below.</li>
 <li><code>com.twake.drive.folder.changed.v1</code>: the activity digest of an organization
   drive, see below.</li>
+</ul>
+<h4 id="quota-exchange"><code>quota</code> exchange<a class="headerlink" href="#quota-exchange" title="Permanent link">&para;</a></h4>
+<p>Routing key: <code>storage.usage.reported</code>, read by Twake Quota
+(<a href="https://github.com/linagora/twake-adr/pull/8">ADR 076</a>). Each instance with
+an <code>org_id</code> (the members&rsquo; instances and the organization&rsquo;s own) reports its
+drive usage, as plain JSON. An instance without one has no pool in Twake
+Quota, which would drop its report. The payload is the <code>StorageUsageReportedMessage</code> struct in
+<code>pkg/rabbitmq/contracts.go</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"app"</span><span class="p">:</span><span class="w"> </span><span class="s2">"drive"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"account"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"workplaceFqdn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice.acme.twake.app"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"usedBytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">473956352</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"trashAndVersionsBytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">52428800</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"measuredAt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-17T10:00:00Z"</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>account</code> is <code>{ "workplaceFqdn": &lt;domain&gt; }</code> for a member&rsquo;s instance, and
+  <code>{ "organizationId": &lt;org_id&gt; }</code> for the organization&rsquo;s instance (the one
+  whose slug is its <code>org_id</code>).</li>
+<li><code>usedBytes</code> is <code>used</code> in <code>GET /settings/disk-usage</code>: the files, trash
+  included, and their old versions. <code>trashAndVersionsBytes</code> is the part of it
+  in the trash and in old versions.</li>
+<li><code>measuredAt</code> is when the usage was read.</li>
+<li>After a change that can move these figures (a file created, deleted,
+  resized, put in or taken out of the trash, an old version created or
+  deleted), the instance is reported once, at the end of a window: the
+  changes made during the window go in the same report. A rename, a move or
+  a metadata change opens no window. Every instance of an organization is reported again every day.</li>
+<li>It is off by default, turned on per context by <code>drive_usage.enabled</code>, and
+  the window is <code>drive_usage.window</code>, 5 minutes by default. The windows and
+  the schedule are held in Redis, so a Stack without Redis reports nothing.
+  The reports fail until Twake Quota has bound its queue to the routing key:
+  turn the setting on once Twake Quota runs.</li>
 </ul>
 <h3 id="handlers">Handlers<a class="headerlink" href="#handlers" title="Permanent link">&para;</a></h3>
 <p>Handlers implement a simple interface:</p>

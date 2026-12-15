@@ -8322,15 +8322,16 @@ exported/imported, but rebuilt on the target instance.</p>
 <p>If the quota of the target is too small for the files from the source, we alert
 the user before the move.</p>
 <h3 id="konnectors">Konnectors<a class="headerlink" href="#konnectors" title="Permanent link">&para;</a></h3>
-<p>See the apps section. For konnectors that have a on_delete_accounts hook, we have
-to use some tricks:</p>
-<ul>
-<li>we delete the accounts on the target instance for the reset while the
-  instance is blocked, but the konnectors can still make requests to the stack
-  for those executions (allowed via a flag in redis)</li>
-<li>the accounts from the source instance are not imported on the target, as they
-  will be useless soon (when they will be deleted by the source).</li>
-</ul>
+<p>See the apps section. The accounts (<code>io.cozy.accounts</code> and
+<code>io.cozy.accounts.soft_deleted</code>) are not imported: the stack seals their
+credentials with its own keys, so it would decrypt a box taken from another
+instance. After a move, the user creates their konnector accounts again. The
+konnector triggers are imported, but the stack deletes each of them the first
+time it runs, as its account is missing.</p>
+<p>For konnectors that have a on_delete_accounts hook, we delete the accounts on
+the target instance for the reset while the instance is blocked, but the
+konnectors can still make requests to the stack for those executions (allowed
+via a flag in redis).</p>
 <h3 id="sessions">Sessions<a class="headerlink" href="#sessions" title="Permanent link">&para;</a></h3>
 <p>They are not imported.</p>
 <h3 id="sharings">Sharings<a class="headerlink" href="#sharings" title="Permanent link">&para;</a></h3>

@@ -9797,6 +9797,8 @@ docs. Example: <code>?Fields=name,metadata.title,tags&amp;DesignDocs=false</code
 <span class="p">}</span>
 </code></pre></div>
 <h2 id="delete-a-design-document">Delete a design document<a class="headerlink" href="#delete-a-design-document" title="Permanent link">&para;</a></h2>
+<p>The indexes and views of the stack, and a name with a <code>%</code>, are refused with a
+403.</p>
 <h3 id="request_11">Request<a class="headerlink" href="#request_11" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nf">DELETE</span> <span class="nn">/data/:type/_design/:ddoc</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>
@@ -9814,6 +9816,9 @@ docs. Example: <code>?Fields=name,metadata.title,tags&amp;DesignDocs=false</code
 </code></pre></div>
 <h2 id="copy-a-design-document">Copy a design document<a class="headerlink" href="#copy-a-design-document" title="Permanent link">&para;</a></h2>
 <p>This is useful to duplicate a view or Mango index definition, without having to recompute the whole B-Tree. The original and the copy will both use the same index on disk. </p>
+<p>The <code>Destination</code> must be a design document (<code>_design/&lt;name&gt;</code>, without a <code>rev</code>
+nor a <code>%</code>), and not an index or a view of the stack: anything else is refused
+with a 400. A design document that already exists gets the 409 of CouchDB.</p>
 <h3 id="request_12">Request<a class="headerlink" href="#request_12" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/data/:type/_design/:ddoc/copy</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 </code></pre></div>

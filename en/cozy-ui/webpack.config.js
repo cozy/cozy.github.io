@@ -50,7 +50,7 @@ module.exports = {
         ]
       },
       {
-        test: /\.(png|gif|jpe?g|svg|pdf)$/i,
+        test: /\.(png|gif|jpe?g|svg|pdf|woff2?)$/i,
         loader: 'url-loader'
       }
     ]
