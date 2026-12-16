@@ -62,7 +62,7 @@ const FlagList = connect(() => {
   )
 })
 
-export default class FlagSwitcher extends React.Component {
+class FlagSwitcher extends React.Component {
   constructor(props) {
     super(props)
 
@@ -103,3 +103,5 @@ export default class FlagSwitcher extends React.Component {
 }
 
 FlagSwitcher.List = FlagList
+
+export default FlagSwitcher

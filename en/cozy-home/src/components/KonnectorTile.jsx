@@ -5,7 +5,10 @@ import { NavLink } from 'react-router-dom'
 
 import { generateWebLink, useClient } from 'cozy-client'
 import flag from 'cozy-flags'
-import { getErrorLocaleBound, KonnectorJobError } from 'cozy-harvest-lib'
+import {
+  getErrorLocaleBound,
+  KonnectorJobError
+} from 'cozy-harvest-lib/dist/helpers/konnectors'
 import SquareAppIcon from 'cozy-ui-plus/dist/SquareAppIcon'
 import { useI18n } from 'twake-i18n'
 

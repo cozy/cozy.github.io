@@ -8534,7 +8534,11 @@ cases. The goal of this document is to offer a way to do that, and it is called
 <span class="p">}</span>
 </code></pre></div>
 <h3 id="delete-filesfile-idrelationshipsreferenced_by">DELETE /files/:file-id/relationships/referenced_by<a class="headerlink" href="#delete-filesfile-idrelationshipsreferenced_by" title="Permanent link">&para;</a></h3>
-<p>Remove one or more references to documents on a file</p>
+<p>Remove one or more references to documents on a file.</p>
+<p>The stack returns <code>403 Forbidden</code> if you try to remove an active drive&rsquo;s sharing
+reference from its root file or folder on the owner&rsquo;s instance. For a provisioned
+drive, this protection also applies to files other than the root and remains
+in effect even when the drive is inactive.</p>
 <h4 id="request_1">Request<a class="headerlink" href="#request_1" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">DELETE</span> <span class="nn">/files/9152d568-7e7c-11e6-a377-37cbfb190b4b/relationships/referenced_by</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/vnd.api+json</span>
@@ -8639,6 +8643,9 @@ for each file individually. This route allows to make it in bulk.</p>
 <h3 id="delete-datatypedoc-idrelationshipsreferences">DELETE /data/:type/:doc-id/relationships/references<a class="headerlink" href="#delete-datatypedoc-idrelationshipsreferences" title="Permanent link">&para;</a></h3>
 <p>This bulk deletion of references on many files can be useful when an album or
 playlist is deleted.</p>
+<p>If any target has a protected <a href="#delete-filesfile-idrelationshipsreferenced_by">sharing reference</a>,
+the stack returns <code>403 Forbidden</code> without removing the reference from any target.
+Omit protected targets from the request.</p>
 <h4 id="request_4">Request<a class="headerlink" href="#request_4" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">DELETE</span> <span class="nn">/data/io.cozy.playlists/e9308dc2-e2e3-11e6-b685-fb88662613d4/relationships/references</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/vnd.api+json</span>

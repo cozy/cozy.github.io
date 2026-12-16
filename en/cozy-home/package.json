@@ -5,7 +5,7 @@
   "scripts": {
     "tx": "tx pull --all || true",
     "posttx": "./scripts/check-locales.sh",
-    "lint": "yarn lint:js && yarn lint:fmt && yarn lint:styles && yarn typecheck",
+    "lint": "rs lint src test && rs fmt --check '{src,test}/**/*.{js,jsx,ts,tsx}' && stylint src/styles --config ./.stylintrc && tsc",
     "lint:js": "rs lint src test",
     "lint:fmt": "rs fmt --check '{src,test}/**/*.{js,jsx,ts,tsx}'",
     "fmt": "rs fmt '{src,test}/**/*.{js,jsx,ts,tsx}'",
@@ -56,7 +56,7 @@
     "cozy-sharing": "39.0.1",
     "cozy-stack-client": "^60.37.0",
     "cozy-tsconfig": "^1.8.1",
-    "cozy-ui": "^142.3.0",
+    "cozy-ui": "^148.0.2",
     "cozy-ui-plus": "^15.0.1",
     "cozy-viewer": "^33.0.1",
     "date-fns": "2.30.0",

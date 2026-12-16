@@ -8311,8 +8311,9 @@ $ git remote add fork git://github.com/username/cozy-stack.git
 <h4 id="step-3-code">Step 3: Code<a class="headerlink" href="#step-3-code" title="Permanent link">&para;</a></h4>
 <p>Well, I think you know how to do that. Just be sure to follow the coding
 guidelines from the Go community (gofmt,
-<a href="https://golang.org/doc/effective_go.html">Effective Go</a>, comment the code,
-etc.).</p>
+<a href="https://golang.org/doc/effective_go.html">Effective Go</a>, etc.). Write doc
+comments on exported identifiers; other comments only explain a constraint that
+stays unclear after good naming.</p>
 <p>We are using <a href="https://godoc.org/golang.org/x/tools/cmd/goimports">goimports</a> to
 format code, and <a href="https://github.com/golangci/golangci-lint">golangci-lint</a> to
 detect code smells.</p>
@@ -8327,8 +8328,10 @@ rules are based on
 <p>See the <a href="../testing/">testing architecture</a> for test layers, load-test boundaries
 and the shared DEV rollout. <code>make unit-tests</code> uses <code>-short</code>; CI also runs Go
 integration tests with their dependencies.</p>
-<p>Don&rsquo;t forget to add tests and be sure they are green. You need CouchDB
-installed, with an account, and configuring the stack to use this account:</p>
+<p>Add tests for the important behavior your change sets (data, permissions,
+retries, concurrency, API compatibility) and be sure they are green. You need
+CouchDB installed, with an account, and configuring the stack to use this
+account:</p>
 <div class="highlight"><pre><span></span><code>$ export COZY_COUCHDB_URL=http://admin:password@localhost:5984
 $ make unit-tests
 </code></pre></div>
@@ -8355,7 +8358,9 @@ webapp), you can build it locally and start it with this command:</p>
 <h4 id="step-5-commit">Step 5: Commit<a class="headerlink" href="#step-5-commit" title="Permanent link">&para;</a></h4>
 <p>Writing
 <a href="http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html">good commit messages</a>
-is important. A commit message should describe what changed and why.</p>
+is important. Use Conventional Commits: the subject says what changed; add a
+body only to explain why (or how the fix was found) when the diff does not show
+it.</p>
 <h4 id="step-6-rebase">Step 6: Rebase<a class="headerlink" href="#step-6-rebase" title="Permanent link">&para;</a></h4>
 <p>Use <code>git pull --rebase</code>, or <code>git rebase</code> (but not <code>git merge</code>), to sync your
 work from time to time:</p>
@@ -8367,7 +8372,8 @@ work from time to time:</p>
 <p>Go to https://github.com/username/cozy-stack and select your branch. Click the
 &lsquo;Pull Request&rsquo; button and fill out the form.</p>
 <p>Pull requests are usually reviewed within a few days. If there are comments to
-address, apply your changes in a separate commit and push that to your branch.</p>
+address, fold your changes into the commits they belong to and force-push with
+<code>--force-with-lease</code>.</p>
 <h3 id="ai-assisted-review">AI-assisted review<a class="headerlink" href="#ai-assisted-review" title="Permanent link">&para;</a></h3>
 <p>The <a href="../.github/review/README.md">PR review bot and prompts</a> live in this repository.
 Add the <code>ai-review</code> label to request a review of a non-draft PR from a branch in

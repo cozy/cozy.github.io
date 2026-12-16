@@ -6975,6 +6975,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#twake-quota-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Twake Quota states
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8220,6 +8231,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#twake-quota-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Twake Quota states
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8528,8 +8550,10 @@
 </ul>
 <h3 id="publishers">Publishers<a class="headerlink" href="#publishers" title="Permanent link">&para;</a></h3>
 <p>The Stack also publishes messages to RabbitMQ. Publishers do not declare any
-queue or exchange on the Stack side: the exchange must already exist on the
-broker, and a queue must be bound by the consuming service. Publishes use the
+queue or exchange when they publish: the exchange must already exist on the
+broker, or be listed in <code>exchanges</code> with <code>declare_exchange: true</code> so that the
+Stack declares it on startup, and a queue must be bound by the consuming
+service. Publishes use the
 AMQP <code>mandatory</code> flag, so a publish to an exchange with no matching binding
 fails with <code>PublishReturnedError</code> and the caller is expected to surface the
 failure to the user.</p>
@@ -8621,6 +8645,7 @@ queue at once.</p>
 <li><code>banner.materialize</code> and <code>banner.clear</code> on the <code>platform</code> exchange → materializes or clears a platform banner, see <a href="../banners/">Banners</a>.</li>
 <li>every message of the <code>twake:contacts:common</code> fanout exchange → writes a contact, see below.</li>
 <li><code>drive.org_drive.ensure</code> on the <code>drive</code> exchange → creates or updates a shared drive on an organization instance, see below.</li>
+<li><code>com.twake.quota.pool.changed.v1</code> and <code>com.twake.quota.member.changed.v1</code> on the <code>quota</code> exchange → keeps the latest Twake Quota states on the instances, see below.</li>
 </ul>
 <p>Message schemas are JSON and validated in the handler. Example payload for <code>user.password.updated</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -8867,6 +8892,90 @@ counts the files that members create, update and send to the trash through
 <li>The window is the context setting <code>drive_activity.window</code>, 30 seconds by
   default. The counts are held in Redis, so a Stack without Redis publishes
   no digest.</li>
+</ul>
+<h4 id="twake-quota-states">Twake Quota states<a class="headerlink" href="#twake-quota-states" title="Permanent link">&para;</a></h4>
+<p>Twake Quota (<a href="https://github.com/linagora/twake-adr/pull/8">ADR 076</a>) sums the
+storage of an organization across the apps, and publishes the state of its
+pool and of each member on the <code>quota</code> exchange, as CloudEvents in structured
+JSON mode with the type as routing key. The Stack reads them from
+<code>stack.quota.states</code>, bound to <code>com.twake.quota.pool.changed.v1</code> and
+<code>com.twake.quota.member.changed.v1</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"specversion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.twake.quota.member.changed.v1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"twake://quota"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0b7c2c1e-5f0e-4a5e-9a39-3f1d2b6c7a10"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"time"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-17T10:00:05Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"twakeorg"</span><span class="p">:</span><span class="w"> </span><span class="s2">"acme123"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"datacontenttype"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"member"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"organizationId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"acme123"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"internalEmail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice@acme.com"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"workplaceFqdn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice.acme.twake.app"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"limitBytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">32212254720</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"usedBytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">473956352</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"usedBytesByApp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"drive"</span><span class="p">:</span><span class="w"> </span><span class="mi">461373440</span><span class="p">,</span><span class="w"> </span><span class="nt">"mail"</span><span class="p">:</span><span class="w"> </span><span class="mi">12582912</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>A pool state goes on every instance whose <code>org_id</code> is
+  <code>data.pool.organizationId</code>, the organization instance included. A member
+  state goes on the instance of <code>data.member.workplaceFqdn</code>; a member without
+  an instance here is ignored, and so is one whose <code>data.member.organizationId</code>
+  is not the <code>org_id</code> of that instance, with a warning.</li>
+<li>The instance document keeps the latest levels and limits in
+  <code>quota_states</code>, <code>limit</code> left out without a limit. The usage is not kept
+  there, since it moves with every report: the member&rsquo;s usage goes in the
+  <code>io.cozy.settings.personal-usage</code> document of their <code>io.cozy.settings</code>
+  database, and the usage of the pool is not kept.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nt">"quota_states"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"pool"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"critical"</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">966367641600</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"member"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">32212254720</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>A state whose <code>version</code> is not above the highest one handled for that
+  pool or member, or the stored one, is dropped. One that changes nothing but
+  the version does not rewrite the instance document. The highest versions
+  handled are kept 30 days in the cache of the stacks: without them, the
+  stored versions are the floor again.</li>
+<li>A state that is not JSON, with an unknown <code>level</code>, without a <code>version</code>, or
+  a pool state without <code>organizationId</code>, goes to the dead letter queue at
+  once.</li>
+<li>It is off by default, turned on per context by <code>quota_states.enabled</code>: the
+  instances of the other contexts store nothing. Once the pool has a limit,
+  the quota banner follows the states too, <code>quota.almost-full</code> while the
+  pool is <code>critical</code> and <code>quota.exceeded</code> while the pool or the member is
+  <code>exceeded</code>, unless the disk quota of the instance gives a higher one (see
+  <a href="../banners/">Banners</a>), and <code>GET /settings/personal-usage</code> returns the
+  member&rsquo;s personal limit and usage across the apps (see
+  <a href="../settings/#get-settingspersonal-usage">Settings</a>).</li>
+<li>With <code>quota_states.refuse_writes</code> too, also off by default, the writes get
+  the 413 of a full disk quota while the pool or the member is <code>exceeded</code>.
+  The disk quota of the instance still applies.</li>
+<li>The shared files sent to the instance are refused then too. When the
+  instance leaves <code>exceeded</code>, it asks the instances it shares with to send
+  them again, as when its disk quota is raised. For a pool, each instance of
+  the organization that leaves <code>exceeded</code> asks.</li>
+<li>A context turned on gets its states from the next ones Twake Quota
+  publishes, or at once with <code>POST /organizations/:organizationId/states/republish</code>
+  on Twake Quota. Turning it off brings back the disk quota at once for the
+  writes, makes <code>GET /settings/personal-usage</code> answer 404, and brings back the
+  banner of the disk quota at its next evaluation. The states stay on the
+  instances: turned on again, a context follows them until the next ones, so
+  ask for them again then too.</li>
+<li>The Stack consumes <code>stack.quota.states</code> even when no context sets
+  <code>quota_states.enabled</code>, and acks the states unread then, so that turning
+  every context off does not leave the queue growing with no consumer.</li>
+<li>The <code>quota</code> exchange is declared by each of its producers (ADR 076), so
+  the Stack declares it on startup, with <code>declare_exchange: true</code>, before it
+  binds <code>stack.quota.states</code>.</li>
 </ul>
 <h3 id="lifecycle">Lifecycle<a class="headerlink" href="#lifecycle" title="Permanent link">&para;</a></h3>
 <p>On startup, if <code>rabbitmq.enabled</code> is true:</p>

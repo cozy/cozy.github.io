@@ -8429,6 +8429,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-11-architecture-an-instance-that-leaves-exceeded-asks-for-the-shared-files-it-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-11, [Architecture] An instance that leaves exceeded asks for the shared files it refused
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-11-infra-the-stack-declares-the-quota-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-11, [Infra] The stack declares the quota exchange
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-12-13-tech-the-search-index-job-sends-partial-updates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8521,6 +8543,61 @@
     <span class="md-ellipsis">
       
         2026-12-14, [Infra] Build master on the load VM for local load tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-14-architecture-the-members-personal-figures-get-their-own-route-and-the-disk-usage-stays-as-it-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-14, [Architecture] The member&rsquo;s personal figures get their own route, and the disk usage stays as it is
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-14-architecture-the-twake-quota-states-rewrite-the-instance-only-on-a-level-or-limit-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-14, [Architecture] The Twake Quota states rewrite the instance only on a level or limit change
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-14-infra-the-stack-consumes-the-twake-quota-states-even-when-no-context-follows-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-14, [Infra] The stack consumes the Twake Quota states even when no context follows them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-14-tech-locate-folders-in-owned-drives-by-directory-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-14, [Tech] Locate folders in owned drives by directory ID
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2026-12-15-tech-clients-cannot-remove-an-owned-drives-root-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-15, [Tech] Clients cannot remove an owned drive&rsquo;s root reference
       
     </span>
   </a>
@@ -8978,6 +9055,20 @@
 <li>Why: a container can keep sending requests after its Compose client exits.</li>
 <li>Scope: dispatched campaigns on shared DEV. Docker outages delay lock release until the supervisor can verify cleanup.</li>
 </ul>
+<h2 id="2026-12-11-architecture-an-instance-that-leaves-exceeded-asks-for-the-shared-files-it-refused">2026-12-11, [Architecture] An instance that leaves exceeded asks for the shared files it refused<a class="headerlink" href="#2026-12-11-architecture-an-instance-that-leaves-exceeded-asks-for-the-shared-files-it-refused" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: when the Twake Quota states stop refusing the writes of an instance, because its pool or its member leaves <code>exceeded</code>, it asks the instances it shares with to send again the files they could not send, as a raised disk quota does; for a pool, each instance of the organization that leaves <code>exceeded</code> asks, and no other state asks.</li>
+<li>Decided by: Montassar Ghanmy, in an agent session on 2026-12-11.</li>
+<li>Why: the sending instances stop retrying a refused file after a few tries, and asking only on this rare level change keeps the states published each window from calling the sharing peers.</li>
+<li>Scope: <code>pkg/rabbitmq</code> (<code>QuotaStatesHandler</code>), <code>model/sharing</code> (<code>AskReupload</code>).</li>
+</ul>
+<h2 id="2026-12-11-infra-the-stack-declares-the-quota-exchange">2026-12-11, [Infra] The stack declares the quota exchange<a class="headerlink" href="#2026-12-11-infra-the-stack-declares-the-quota-exchange" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the <code>quota</code> exchange of <code>cozy.example.yaml</code> has <code>declare_exchange: true</code>, so the stack declares it (topic, durable) on startup, as a producer of <code>storage.usage.reported</code>, instead of waiting for Twake Quota to declare it before binding <code>stack.quota.states</code>.</li>
+<li>Decided by: Khaled FERJANI, in an agent session on 2026-12-11.</li>
+<li>Why: ADR 076 has <code>quota</code> declared by each of its producers, as ADR 002 asks of every producer.</li>
+<li>Scope: <code>cozy.example.yaml</code>, <code>docs/rabbitmq.md</code>, the <code>quota</code> exchange shared with Twake Quota.</li>
+</ul>
 <h2 id="2026-12-13-tech-the-search-index-job-sends-partial-updates">2026-12-13, [Tech] The search-index job sends partial updates<a class="headerlink" href="#2026-12-13-tech-the-search-index-job-sends-partial-updates" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Decision: the search-index job writes a file with an <code>update</code> action, <code>doc_as_upsert</code> and <code>retry_on_conflict</code> at 3, instead of an <code>index</code> action. The fields that can be empty are sent as <code>null</code>, so that a value that is gone is cleared.</li>
@@ -9040,6 +9131,41 @@
 <li>Decided by: Anton Shepilov requested a VM-local CI build on 2026-12-14.</li>
 <li>Why: a developer can measure master as soon as it lands and compare the selected scenarios with earlier VM runs in Grafana.</li>
 <li>Scope: the load workflow and bundled Stack in <code>tests/load</code>.</li>
+</ul>
+<h2 id="2026-12-14-architecture-the-members-personal-figures-get-their-own-route-and-the-disk-usage-stays-as-it-is">2026-12-14, [Architecture] The member&rsquo;s personal figures get their own route, and the disk usage stays as it is<a class="headerlink" href="#2026-12-14-architecture-the-members-personal-figures-get-their-own-route-and-the-disk-usage-stays-as-it-is" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: in a context with <code>quota_states.enabled</code>, once the pool has a limit, <code>GET /settings/personal-usage</code> returns the member&rsquo;s personal limit and usage across the apps, from their Twake Quota state, as <code>quota</code> and <code>used</code>, and answers 404 without a member state. It needs a read permission on <code>io.cozy.settings</code>, so the visitors of a share do not get it. <code>GET /settings/disk-usage</code> is left unchanged.</li>
+<li>Decided by: Montassar Ghanmy, with the tech lead, on 2026-12-14.</li>
+<li>Why: <code>GET /settings/disk-usage</code> is not to be changed. The attribute names of the disk usage let the clients read both responses the same way.</li>
+<li>Scope: <code>web/settings</code> (<code>personalUsage</code>), <code>docs/settings.md</code>.</li>
+</ul>
+<h2 id="2026-12-14-architecture-the-twake-quota-states-rewrite-the-instance-only-on-a-level-or-limit-change">2026-12-14, [Architecture] The Twake Quota states rewrite the instance only on a level or limit change<a class="headerlink" href="#2026-12-14-architecture-the-twake-quota-states-rewrite-the-instance-only-on-a-level-or-limit-change" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the instance document keeps the level, limit and version of the pool and member states, and is written only when the level or the limit changes. The member&rsquo;s usage goes in the <code>io.cozy.settings.personal-usage</code> document of their database, read by <code>GET /settings/personal-usage</code>. The consumer keeps the highest version handled per pool and member in the cache of the stacks, for 30 days, and drops the older states.</li>
+<li>Decided by: Montassar Ghanmy, accepting the <a href="https://github.com/linagora/cozy-stack/pull/5612#discussion_r4888108283">PR review</a> on 2026-12-14.</li>
+<li>Why: Twake Quota publishes the states at most once per report window while the usage moves, and every instance of the organization rewritten each time makes the updaters that write the instance late fail on a conflict, as the storage migration flip after a full copy. The version in the cache keeps a delayed older state from applying, which storing every newer version did, and a stack that takes over the queue reads it too.</li>
+<li>Scope: <code>model/instance</code> (<code>SetQuotaState</code>, <code>SetPersonalUsage</code>), <code>pkg/rabbitmq</code> (<code>QuotaStatesHandler</code>), <code>web/settings</code> (<code>personalUsage</code>). Without the cache entry, the stored versions are the floor again.</li>
+</ul>
+<h2 id="2026-12-14-infra-the-stack-consumes-the-twake-quota-states-even-when-no-context-follows-them">2026-12-14, [Infra] The stack consumes the Twake Quota states even when no context follows them<a class="headerlink" href="#2026-12-14-infra-the-stack-consumes-the-twake-quota-states-even-when-no-context-follows-them" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: the stack declares and consumes <code>stack.quota.states</code> whenever the queue is in its RabbitMQ config, and acks the states unread while no context sets <code>quota_states.enabled</code>. It replaces the 2026-12-11 choice of this pull request, to neither declare nor consume the queue then.</li>
+<li>Decided by: Montassar Ghanmy, accepting the <a href="https://github.com/linagora/cozy-stack/pull/5612#discussion_r4888108324">PR review</a> on 2026-12-14.</li>
+<li>Why: turning every context off and restarting left a durable queue with no length limit bound to <code>quota</code> and no consumer. Acking unread keeps the earlier goal: no CouchDB read without a context that follows the states.</li>
+<li>Scope: <code>pkg/rabbitmq</code> (<code>BuildExchangeSpecs</code>, <code>QuotaStatesHandler</code>), <code>cozy.example.yaml</code>, <code>docs/rabbitmq.md</code>. A stack rolled back to a version without the consumer still leaves the queue: delete it then.</li>
+</ul>
+<h2 id="2026-12-14-tech-locate-folders-in-owned-drives-by-directory-id">2026-12-14, [Tech] Locate folders in owned drives by directory ID<a class="headerlink" href="#2026-12-14-tech-locate-folders-in-owned-drives-by-directory-id" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: Index the roots of all active directory drives owned by the instance from their sharing rules. <code>DriveIDsContaining</code> matches the folder and its ancestors by ID, even when there are no owned drives. Distinguish a missing folder, a missing ancestor, trash, and a malformed drive rule or type. Cache only ancestry verified to the root, sharing common suffixes within one single-goroutine batch. Discard the cache after the batch or a mutation, and load a fresh resolver to recheck placement before mutating.</li>
+<li>Decided by: agent, to be confirmed by the cozy-stack maintainer reviewing the PR.</li>
+<li>Why: A replacement folder at the same path is not the previous root. A truncated drive list, trash, or a failed lookup must not classify a folder as outside all drives. Reusing verified ancestry avoids repeated reads of common parent folders, but the batch cache does not track concurrent changes.</li>
+<li>Scope: <code>model/sharing</code> folder placement only, not membership permissions or the access resolver.</li>
+</ul>
+<h2 id="2026-12-15-tech-clients-cannot-remove-an-owned-drives-root-reference">2026-12-15, [Tech] Clients cannot remove an owned drive&rsquo;s root reference<a class="headerlink" href="#2026-12-15-tech-clients-cannot-remove-an-owned-drives-root-reference" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Decision: Both relationship DELETE routes reject removal of a stored sharing reference from the directory or file named as the root of an active drive owned by the instance. Check both ID variants when the reverse route removes both. Keep the existing provisioned-drive protection for stored references, including inactive provisioned roots, and do not look up sharings for absent references.</li>
+<li>Decided by: agent, to be confirmed by the cozy-stack maintainer reviewing the PR.</li>
+<li>Why: Removing the root reference can hide the drive from consumers of the referenced-by view while leaving its sharing rule intact. This check prevents client removal; it does not repair missing references.</li>
+<li>Scope: <code>web/files</code> relationship deletion only, not creation, internal cleanup, rename, move, trash, or the access resolver.</li>
 </ul>
 
 

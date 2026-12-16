@@ -1,5 +1,5 @@
-import { sortBy } from 'lodash'
 import keyBy from 'lodash/keyBy'
+import sortBy from 'lodash/sortBy'
 import React, {
   createContext,
   useCallback,

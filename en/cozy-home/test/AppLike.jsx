@@ -5,7 +5,7 @@ import { createStore } from 'redux'
 
 import { CozyProvider } from 'cozy-client'
 import { createMockClient } from 'cozy-client/dist/mock'
-import { SharingContext } from 'cozy-sharing'
+import SharingContext from 'cozy-sharing/dist/context'
 import AlertProvider from 'cozy-ui/transpiled/react/providers/Alert'
 import { BreakpointsProvider } from 'cozy-ui/transpiled/react/providers/Breakpoints'
 import CozyTheme from 'cozy-ui/transpiled/react/providers/CozyTheme'
