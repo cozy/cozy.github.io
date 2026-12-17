@@ -7847,6 +7847,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#highlights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Highlights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-files-index-is-created-again" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7893,34 +7904,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Open questions">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#how-does-the-api-return-the-highlights" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How does the API return the highlights?
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#other-questions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Other questions
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -7945,7 +7928,7 @@
 
 <h1 id="adr-search-in-the-content-of-files">ADR: Search in the content of files<a class="headerlink" href="#adr-search-in-the-content-of-files" title="Permanent link">&para;</a></h1>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
-<p>Proposed</p>
+<p>Accepted</p>
 <h2 id="date">Date<a class="headerlink" href="#date" title="Permanent link">&para;</a></h2>
 <p>2026-12-04</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -7965,6 +7948,7 @@
 <li>The files index, <code>files_v1</code>, is created again with the content fields and a number of shards read from the configuration.</li>
 <li>The text is indexed in a field of its language, with a stemmer. The stack detects the language.</li>
 <li><code>POST /files/search</code> matches the names and the content in one ranked list. A match on the name is boosted.</li>
+<li>A result found by its text gets a snippet of it, as plain text with the ranges of the matched words.</li>
 </ul>
 <h3 id="flow">Flow<a class="headerlink" href="#flow" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>sequenceDiagram
@@ -8043,6 +8027,33 @@
 <p>Each language field analyzes the query with its own stemmer, so the language of the query is never guessed.</p>
 <p>The name clauses are boosted, so a file found by its name usually comes first. It is not a strict rule: a rare word in the content can rank above a weak partial match on a name.</p>
 <p>The content does not match inside words (&ldquo;port&rdquo; does not find &ldquo;report&rdquo;), unlike the names. See the alternatives and the open questions.</p>
+<h3 id="highlights">Highlights<a class="headerlink" href="#highlights" title="Permanent link">&para;</a></h3>
+<p>A result found by its text gets one snippet in its JSON:API <code>meta</code>, as plain text with the ranges to mark:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"io.cozy.files"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9152d568-7e7c-11e6-a377-37cbfb190b4b"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bookkeeping.pdf"</span><span class="p">,</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"highlights"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"content"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sales and purchases usually have invoices or receipts."</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"ranges"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="mi">33</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>The text is plain, never HTML: the UI marks the ranges itself, so no HTML built from a user file leaves the stack.</li>
+<li>A range is <code>[start, length]</code> in UTF-16 code units, as JavaScript strings count.</li>
+<li>One snippet per file, of about 150 characters and 300 UTF-16 code units at most.</li>
+<li>A page with the text has at most 20 results.</li>
+<li>Only the text has highlights. Drive already marks the matches in the name on its side.</li>
+<li>A result has <code>highlights</code> only when its text matched, so the UI can say &ldquo;found in the content&rdquo; with no other field.</li>
+<li>The text is searched for every client when <code>search.content.enabled</code> is on for the instance of the caller. No client asks for the names only for now.</li>
+</ul>
+<p>The details are in the <a href="../../decisions/">decisions</a> of 2026-12-16.</p>
 <h3 id="the-files-index-is-created-again">The files index is created again<a class="headerlink" href="#the-files-index-is-created-again" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The stemmers are new analyzers, and an analyzer cannot be added to an open index. Closing <code>files_v1</code> to add them would stop the search and the indexing of every instance.</li>
@@ -8079,38 +8090,10 @@
 <li>The ranking changes, so the cursors of the old ranking are refused once (<code>rankingVersion</code>).</li>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
-<h3 id="how-does-the-api-return-the-highlights">How does the API return the highlights?<a class="headerlink" href="#how-does-the-api-return-the-highlights" title="Permanent link">&para;</a></h3>
-<p>The UI needs to show where a file matched: a snippet of the text, with the matched words marked. The <a href="../008-adr-server-side-file-search/">first version of ADR 008</a> already asks for &ldquo;highlight positions, not untrusted HTML&rdquo;.</p>
-<p>Proposal: each result gets its snippet in the JSON:API <code>meta</code>, which is empty today, as plain text with the ranges to mark:</p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"io.cozy.files"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9152d568-7e7c-11e6-a377-37cbfb190b4b"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"attributes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bookkeeping.pdf"</span><span class="p">,</span><span class="w"> </span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"highlights"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"content"</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sales and purchases usually have invoices or receipts."</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">"ranges"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="mi">33</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]]</span>
-<span class="w">      </span><span class="p">}</span>
-<span class="w">    </span><span class="p">]</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>To settle with the front teams:</p>
-<ul>
-<li>Ranges on plain text, as above, or text with <code>&lt;em&gt;</code> tags? Tags are simpler to produce, but the UI must then render HTML that comes from a user file.</li>
-<li>The unit of a range: UTF-16 code units, as JavaScript strings count, or code points?</li>
-<li>How many snippets per file, and how long? The proposal is one snippet of about 150 characters.</li>
-<li>Do the matches in the name come the same way (<code>"field": "name"</code>)?</li>
-<li>Is the content searched for every client, or only when the request asks for it? A file picker or an autocomplete may want the names only.</li>
-<li>Is <code>highlights</code> enough for the UI to say &ldquo;found in the content&rdquo;, or does it need an explicit field?</li>
-</ul>
-<h3 id="other-questions">Other questions<a class="headerlink" href="#other-questions" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Do we want matches inside words in the content? Trigrams with positions cost 50% more disk and 1.5 times the indexing time.</li>
 <li>Which limits: the largest file we read, the time given to Ghostscript for one PDF?</li>
-<li>Is 1 MB of text per file the right cap? It sets the size of the index, the cost of a metadata update (about 130 ms for a text of 1 MB) and the time of a highlight (3 to 8 s for a page of 100 hits of 1 MB each). With a cap of 100,000 characters, the end of a long document is not searched.</li>
+<li>Is 1 MB of text per file the right cap? It sets the size of the index, the cost of a metadata update (about 130 ms for a text of 1 MB) and the time of a highlight (1 to 1.8 s for a page of 20 hits of 1 MB each, the most a page with the text holds). With a cap of 100,000 characters, the end of a long document is not searched.</li>
 <li>How fast may the first indexing read the files of the existing instances, and is content search enabled per instance or per context first?</li>
 <li>Is it fine for every context to store the text of the files in OpenSearch (on-premise, encryption at rest)?</li>
 <li>Legacy Office files and scanned documents are not searched. Do we accept that, or plan the OnlyOffice conversion API or Tika?</li>

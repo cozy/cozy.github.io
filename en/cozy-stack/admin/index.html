@@ -12803,6 +12803,9 @@ query string; only the ones provided are updated.</p>
 send the organization&rsquo;s <code>feature_sets</code> and <code>DiskQuota</code> in the same request.
 A stack older than this flag drops it when it writes the instance, so set it
 only once every stack runs a version that knows it.</p>
+<p>The organization instance takes the size of the organization&rsquo;s storage pool as
+<code>DiskQuota</code>, not the plan&rsquo;s: <code>domain.subscription.changed</code> leaves it alone,
+unless the plan has no quota (<code>-1</code>).</p>
 <h4 id="response_3">Response<a class="headerlink" href="#response_3" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span> <span class="m">200</span> <span class="ne">OK</span>
 </code></pre></div>
@@ -13444,6 +13447,14 @@ route above to launch it right away).</p>
 <p>These routes manage the server-side file search of an instance (see the
 <code>search</code> section of the configuration). They answer <code>503 Service Unavailable</code>
 when search is not configured.</p>
+<p>The text of the files is indexed only for the instances where the
+<code>search.content.enabled</code> feature flag is on, set on the instance or its
+context. Once it is on, the text of a file is indexed when the file changes:
+reset the instance to index the text of all its files. Turning it off stops the
+indexing, and keeps the texts already indexed. A <code>search-index-content</code> job that
+fails 3 times, during an OpenSearch outage for example, is not run again: its
+files keep their old text until they change. Reset the instances after a long
+outage.</p>
 <h3 id="post-instancesdomainsearchenable">POST /instances/:domain/search/enable<a class="headerlink" href="#post-instancesdomainsearchenable" title="Permanent link">&para;</a></h3>
 <p>Creates the search indices if they are missing, adds the trigger that indexes
 the file changes of the instance, and launches a <code>search-index</code> job. For an

@@ -157,6 +157,8 @@ export const initialize = async client => {
 }
 
 class FlagClientPlugin {
+  static pluginName = 'flags'
+
   constructor(client) {
     this.client = client
     this.handleLogin = this.handleLogin.bind(this)
@@ -214,8 +216,6 @@ class FlagClientPlugin {
     this.client.emit('plugin:flag:logout')
   }
 }
-
-FlagClientPlugin.pluginName = 'flags'
 
 flag.store = store
 flag.list = listFlags

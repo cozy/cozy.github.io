@@ -4084,10 +4084,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#notescollectionall-object" class="md-nav__link">
+  <a href="#notescollectionalloptions-promisedata-links-meta-next-bookmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        notesCollection.all() ⇒ Object
+        notesCollection.all([options]) ⇒ Promise.&lt;{data, links, meta, next, bookmark}&gt;
       
     </span>
   </a>
@@ -12085,10 +12085,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#notescollectionall-object" class="md-nav__link">
+  <a href="#notescollectionalloptions-promisedata-links-meta-next-bookmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        notesCollection.all() ⇒ Object
+        notesCollection.all([options]) ⇒ Promise.&lt;{data, links, meta, next, bookmark}&gt;
       
     </span>
   </a>
@@ -16855,7 +16855,7 @@ next page: only <code>next</code> tells whether there is one.</p>
 <li><a href="#NotesCollection">NotesCollection</a><ul>
 <li><a href="#new_NotesCollection_new">new NotesCollection(stackClient, [options])</a></li>
 <li><a href="#NotesCollection+get">.get(id)</a> ⇒ <code>Object</code></li>
-<li><a href="#NotesCollection+all">.all()</a> ⇒ <code>Object</code></li>
+<li><a href="#NotesCollection+all">.all([options])</a> ⇒ <code>Promise.&lt;{data, links, meta, next, bookmark}&gt;</code></li>
 <li><a href="#NotesCollection+destroy">.destroy(note)</a> ⇒ <code>Object</code></li>
 <li><a href="#NotesCollection+create">.create(options)</a> ⇒ <code>Object</code></li>
 <li><a href="#NotesCollection+fetchURL">.fetchURL(note)</a> ⇒ <code>Object</code></li>
@@ -16908,11 +16908,32 @@ next page: only <code>next</code> tells whether there is one.</p>
 </tbody>
 </table>
 <p><a name="NotesCollection+all"></a></p>
-<h3 id="notescollectionall-object">notesCollection.all() ⇒ <code>Object</code><a class="headerlink" href="#notescollectionall-object" title="Permanent link">&para;</a></h3>
-<p>Fetches all notes</p>
+<h3 id="notescollectionalloptions-promisedata-links-meta-next-bookmark">notesCollection.all([options]) ⇒ <code>Promise.&lt;{data, links, meta, next, bookmark}&gt;</code><a class="headerlink" href="#notescollectionalloptions-promisedata-links-meta-next-bookmark" title="Permanent link">&para;</a></h3>
+<p>Fetches a page of notes, the most recently updated first</p>
 <p><strong>Kind</strong>: instance method of <a href="#NotesCollection"><code>NotesCollection</code></a><br />
-<strong>Returns</strong>: <code>Object</code> - The JSON API conformant response.<br />
-<a name="NotesCollection+destroy"></a></p>
+<strong>Returns</strong>: <code>Promise.&lt;{data, links, meta, next, bookmark}&gt;</code> - The JSON API conformant response.  </p>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[options]</td>
+<td><code>object</code></td>
+<td>The fetch options</td>
+</tr>
+<tr>
+<td>[options.bookmark]</td>
+<td><code>string</code></td>
+<td>The cursor of the page to fetch</td>
+</tr>
+</tbody>
+</table>
+<p><a name="NotesCollection+destroy"></a></p>
 <h3 id="notescollectiondestroynote-object">notesCollection.destroy(note) ⇒ <code>Object</code><a class="headerlink" href="#notescollectiondestroynote-object" title="Permanent link">&para;</a></h3>
 <p>Destroys the note on the server</p>
 <p><strong>Kind</strong>: instance method of <a href="#NotesCollection"><code>NotesCollection</code></a><br />

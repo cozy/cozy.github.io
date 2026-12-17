@@ -1,32 +1,53 @@
+import { spawnSync } from 'child_process'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 
-import ts from 'typescript'
-
 const root = path.join(__dirname, '..')
-const options = {
-  strict: true,
-  noEmit: true,
-  esModuleInterop: true,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  target: ts.ScriptTarget.ES2020,
-  lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'],
-  types: []
-}
+// TypeScript 7 exports its package.json, not its binary
+const packageFile = require.resolve('typescript/package.json')
+const tsc = path.join(path.dirname(packageFile), require(packageFile).bin.tsc)
+const options = [
+  '--ignoreConfig',
+  '--strict',
+  '--noEmit',
+  '--module',
+  'esnext',
+  '--moduleResolution',
+  'bundler',
+  '--target',
+  'es2020',
+  '--lib',
+  'es2020,dom',
+  '--pretty',
+  'false'
+]
+
+// The typings, as the client imports them from outside the package
+const typings = JSON.stringify(path.join(root, 'index'))
 
 // The errors of a client written against index.d.ts
 const typeErrors = source => {
-  const file = path.join(root, 'client-check.ts')
-  const host = ts.createCompilerHost(options)
-  const getSourceFile = host.getSourceFile
-  host.getSourceFile = (name, ...rest) =>
-    name === file
-      ? ts.createSourceFile(name, source, ts.ScriptTarget.ES2020)
-      : getSourceFile(name, ...rest)
-  const program = ts.createProgram([file], options, host)
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText))
+  // The client is written outside the package: Jest watches the package, and a
+  // file written there starts the tests again
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cozy-interapp-types-'))
+  const file = path.join(dir, 'client.ts')
+  fs.writeFileSync(file, source.replace(/'\.\/index'/g, typings))
+  try {
+    const { error, status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [tsc, ...options, file],
+      { encoding: 'utf8' }
+    )
+    const errors = stdout.split('\n').filter(line => /error TS\d+/.test(line))
+    // Without any diagnostic, a failure means that tsc did not check the client
+    if (error || (status !== 0 && errors.length === 0)) {
+      throw error || new Error(`tsc failed (${status}): ${stderr || stdout}`)
+    }
+    return errors
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 describe('index.d.ts', () => {

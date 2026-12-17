@@ -11605,6 +11605,12 @@ and still have a <code>links.next</code>.</p>
 those of the shared drives the user is a member of. The search is case and
 accent insensitive, matches parts of words, and the results are sorted by
 relevance. Trashed files are not returned.</p>
+<p>When the <code>search.content.enabled</code> flag is on for the instance, it also searches
+the text of the files (ADR 015): all the words of the query in any of their
+forms (&ldquo;receipt&rdquo; finds &ldquo;receipts&rdquo;), with the last word as a prefix when it has 3
+characters or more. Unlike the names, the text does not match inside words, and
+only the first 32 words of the query are searched in it. A match on the name
+usually comes first. A page then has at most 20 results.</p>
 <p>It needs the server-side file search to be configured (the <code>search</code> section of
 the configuration), and a permission on the whole <code>io.cozy.files</code> doctype.</p>
 <p>The request body has <code>q</code>, the text to search, with 1 to 256 characters. The
@@ -11636,6 +11642,13 @@ file of a shared drive, it starts with the name of the root folder of the
 drive, and <code>driveId</code> is the id of the drive sharing. For the file of a
 single-file drive, it is only its name (<code>/report.pdf</code>). Results of a drive whose
 owner is not on this stack cluster are left out.</p>
+<p>The shortcuts of the sharings are not returned: a drive is found itself, and the
+sharings not accepted yet are not found. A drive whose owner has no search, on
+another stack cluster or with search not enabled, is not found by its name.</p>
+<p>A result found by its text has, in its <code>meta</code>, a snippet of about 150
+characters of the text (300 at most), as plain text. <code>ranges</code> are the matched words, each as
+<code>[start, length]</code> in UTF-16 code units, as JavaScript counts them. A result
+found by its name only has no <code>highlights</code>.</p>
 <h4 id="request_7">Request<a class="headerlink" href="#request_7" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/files/search?page[limit]=2</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Accept</span><span class="o">:</span> <span class="l">application/vnd.api+json</span>
@@ -11678,7 +11691,15 @@ owner is not on this stack cluster are left out.</p>
 <span class="w">        </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/Team/Reports/Team report.odt"</span><span class="p">,</span>
 <span class="w">        </span><span class="nt">"driveId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aae62886e79611e8a81dbb9c4d0d0cd0"</span>
 <span class="w">      </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">      </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"highlights"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"content"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The quarterly report of the team lists the sales and purchases."</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"ranges"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">]]</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"links"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>

@@ -36,11 +36,10 @@ export const displayModeAction =
         const isActive = actionLabel === currentDisplayMode
 
         return (
-          /*
-          // @ts-expect-error ActionsMenuItem not correctly typed */
           <ActionsMenuItem
             {...props}
             ref={ref}
+            // @ts-expect-error ActionsMenuItem not correctly typed
             onClick={handleClick}
             className="u-miw-auto u-w-auto"
           >

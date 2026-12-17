@@ -6883,6 +6883,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#share-members" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Share-members
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#share-collected-contacts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6925,6 +6936,28 @@
     <span class="md-ellipsis">
       
         search-index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-index-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-index-content
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-purge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-purge
       
     </span>
   </a>
@@ -8805,6 +8838,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#share-members" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Share-members
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#share-collected-contacts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8847,6 +8891,28 @@
     <span class="md-ellipsis">
       
         search-index
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-index-content" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-index-content
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-purge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        search-purge
       
     </span>
   </a>
@@ -9293,7 +9359,7 @@ asynchronously. The behavior is not the same for all the VFS:</p>
 the trash for too long. The threshold for deletion is configurable per context
 in the config file, via the <code>fs.auto_clean_trashed_after</code> parameter.</p>
 <h2 id="share-workers">share workers<a class="headerlink" href="#share-workers" title="Permanent link">&para;</a></h2>
-<p>The stack have 6 workers to power the sharings (internal usage only):</p>
+<p>The stack have 7 workers to power the sharings (internal usage only):</p>
 <ol>
 <li><code>share-group</code>, to add/remove members to a sharing</li>
 <li><code>share-track</code>, to update the <code>io.cozy.shared</code> database</li>
@@ -9301,6 +9367,7 @@ in the config file, via the <code>fs.auto_clean_trashed_after</code> parameter.<
 <li><code>share-upload</code>, to upload files</li>
 <li><code>share-autoaccept</code>, to automatically accept a sharing for trusted members</li>
 <li><code>share-collected-contacts</code>, to publish the contacts created by a sharing</li>
+<li><code>share-members</code>, to send the member list to the recipients</li>
 </ol>
 <h3 id="share-group">Share-group<a class="headerlink" href="#share-group" title="Permanent link">&para;</a></h3>
 <p>When a contact is added to or removed from a group, the change should be
@@ -9320,6 +9387,13 @@ recipient. When the job runs on the recipient Cozy it calls the owner&rsquo;s
 sharing credentials payload in
 <a href="../sharing/#put-sharingssharing-id">PUT /sharings/:sharing-id</a>) to perform the
 acceptance flow without user interaction.</p>
+<h3 id="share-members">Share-members<a class="headerlink" href="#share-members" title="Permanent link">&para;</a></h3>
+<p>A change to the members of a sharing opens a window of 3 seconds, and only the
+first change of the window schedules the job, with an <code>@in</code> trigger. The job
+sends the current member list to the active recipients, a few at a time. Its
+message is the sharing ID. When a recipient fails, it pushes a job with the
+index of this member, which sends the current list to this member only, and
+is retried by the job system.</p>
 <h3 id="share-collected-contacts">Share-collected-contacts<a class="headerlink" href="#share-collected-contacts" title="Permanent link">&para;</a></h3>
 <p>The message is composed of the emails for which a sharing created a contact.
 The worker publishes them on the <code>twake:contacts:collected</code> exchange (see
@@ -9348,6 +9422,22 @@ gathers the changes of <code>io.cozy.files</code> and <code>io.cozy.sharings</co
 for 5 seconds. An instance gets this trigger when it is created on a stack where
 search is configured, or with <code>cozy-stack search enable</code> (see
 <a href="../admin/#file-search">admin</a>).</p>
+<h2 id="search-index-content">search-index-content<a class="headerlink" href="#search-index-content" title="Permanent link">&para;</a></h2>
+<p>This worker is for the internal usage of the stack. It indexes the text of the
+files of an instance for the file search, when the <code>search.content.enabled</code>
+feature flag is on for the instance or its context. Its jobs are pushed by the
+<code>search-index</code> jobs, with the changed files whose text is not indexed for their
+current version, at most 500. For each file, it extracts the text (PDF with
+Ghostscript, office documents, text files and notes), detects its language, and
+updates its search document. Its concurrency bounds the extractions that run at
+the same time on a stack.</p>
+<h2 id="search-purge">search-purge<a class="headerlink" href="#search-purge" title="Permanent link">&para;</a></h2>
+<p>This worker is for the internal usage of the stack. It removes the search
+documents of a destroyed instance: its files, found by the id of the instance,
+and the scopes of its drives, unless another instance holds its domain. Its jobs
+run without an instance. The destruction pushes one job, and a trigger pushes
+it again 10 min after the timeout of the <code>search-index-content</code> jobs (1 h by
+default) that may still write a text.</p>
 <h2 id="clean-clients">clean-clients<a class="headerlink" href="#clean-clients" title="Permanent link">&para;</a></h2>
 <p>This internal worker will delete unused OAuth clients. When an OAuth client is
 created, it has the pending flag set to true. When an access code is generated

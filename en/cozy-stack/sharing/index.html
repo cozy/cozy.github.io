@@ -11944,6 +11944,10 @@ and names) and the list of groups on the recipients cozy. The token used for
 this route can be the access token for a sharing where synchronization is
 active, or the sharecode for a member who has only a shortcut to the sharing on
 their Cozy instance.</p>
+<p>The <code>revision</code> is the revision number of the sharing on the owner&rsquo;s Cozy when
+the list was read. The recipient ignores a list with a lower revision than the
+last one it applied, as lists can arrive out of order. A list with no revision
+is always applied.</p>
 <h4 id="request_13">Request<a class="headerlink" href="#request_13" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="nf">PUT</span> <span class="nn">/sharings/ce8835a061d0ef68947afe69a0046722/recipients</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
 <span class="na">Host</span><span class="o">:</span> <span class="l">bob.example.net</span>
@@ -11982,7 +11986,8 @@ their Cozy instance.</p>
 <span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"G. people"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"addedBy"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
 <span class="w">    </span><span class="p">}</span>
-<span class="w">  </span><span class="p">]</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"revision"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span>
 <span class="p">}</span>
 </code></pre></div>
 <h4 id="response_13">Response<a class="headerlink" href="#response_13" title="Permanent link">&para;</a></h4>
