@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -64,7 +64,7 @@
     
       <link rel="stylesheet" href="../../css/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -11940,7 +11940,8 @@ the owner cozy to remove a member of a sharing from a group.</p>
 </code></pre></div>
 <h3 id="put-sharingssharing-idrecipients">PUT /sharings/:sharing-id/recipients<a class="headerlink" href="#put-sharingssharing-idrecipients" title="Permanent link">&para;</a></h3>
 <p>This internal route is used to update the list of members (their states, emails
-and names) and the list of groups on the recipients cozy. The token used for
+and names) and the list of groups on the recipients cozy. The owner&rsquo;s Cozy
+refuses it with a 403: only the owner sends this list. The token used for
 this route can be the access token for a sharing where synchronization is
 active, or the sharecode for a member who has only a shortcut to the sharing on
 their Cozy instance.</p>
@@ -12012,6 +12013,9 @@ the background of the image will be grey.</p>
 </code></pre></div>
 <h3 id="post-sharingssharing-idrecipientsindexreadonly">POST /sharings/:sharing-id/recipients/:index/readonly<a class="headerlink" href="#post-sharingssharing-idrecipientsindexreadonly" title="Permanent link">&para;</a></h3>
 <p>This route is used to add the read-only flag on a recipient of a sharing.</p>
+<p>On the owner&rsquo;s Cozy, a recipient can call it for themselves on any sharing, and
+for another member only on an open sharing or a shared drive, if they are not
+read-only themselves. Otherwise, the answer is a 403.</p>
 <p><strong>Note</strong>: 0 is not accepted for <code>index</code>, as it is the sharer him-self.</p>
 <h5 id="request_15">Request<a class="headerlink" href="#request_15" title="Permanent link">&para;</a></h5>
 <div class="highlight"><pre><span></span><code><span class="nf">POST</span> <span class="nn">/sharings/ce8835a061d0ef68947afe69a0046722/recipients/3/readonly</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
@@ -12047,6 +12051,9 @@ before going to read-only mode.</p>
 </code></pre></div>
 <h3 id="delete-sharingssharing-idrecipientsindexreadonly">DELETE /sharings/:sharing-id/recipients/:index/readonly<a class="headerlink" href="#delete-sharingssharing-idrecipientsindexreadonly" title="Permanent link">&para;</a></h3>
 <p>This route is used to remove the read-only flag on a recipient of a sharing.</p>
+<p>On the owner&rsquo;s Cozy, a recipient can call it only on an open sharing or a
+shared drive, if they are not read-only themselves. Otherwise, the answer is a
+403.</p>
 <p><strong>Note</strong>: 0 is not accepted for <code>index</code>, as it is the sharer him-self.</p>
 <h5 id="request_17">Request<a class="headerlink" href="#request_17" title="Permanent link">&para;</a></h5>
 <div class="highlight"><pre><span></span><code><span class="nf">DELETE</span> <span class="nn">/sharings/ce8835a061d0ef68947afe69a0046722/recipients/3/readonly</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>

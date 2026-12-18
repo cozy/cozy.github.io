@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -64,7 +64,7 @@
     
       <link rel="stylesheet" href="../../css/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6936,6 +6936,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#drive-events-sent-to-docs-not-enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drive events sent to Docs (not enabled)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8192,6 +8203,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#drive-events-sent-to-docs-not-enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drive events sent to Docs (not enabled)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8624,6 +8646,14 @@ Quota, which would drop its report. The payload is the <code>StorageUsageReporte
   The reports fail until Twake Quota has bound its queue to the routing key:
   turn the setting on once Twake Quota runs.</li>
 </ul>
+<h4 id="drive-events-sent-to-docs-not-enabled">Drive events sent to Docs (not enabled)<a class="headerlink" href="#drive-events-sent-to-docs-not-enabled" title="Permanent link">&para;</a></h4>
+<p>Configure a node for each participating instance context. An empty context
+means <code>default</code>; a named context never falls back to that node.</p>
+<p>The stack needs write access to <code>amq.default</code> in the selected vhost. This
+allows publishing to <strong>every queue</strong> there, not just the organization&rsquo;s
+queue. Before enabling delivery, isolate the vhost so only the stack can
+write to <code>amq.default</code> and only the intended service can consume its queue.
+Do not use the event&rsquo;s source or organization fields to authenticate a sender.</p>
 <h3 id="handlers">Handlers<a class="headerlink" href="#handlers" title="Permanent link">&para;</a></h3>
 <p>Handlers implement a simple interface:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Handler</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>

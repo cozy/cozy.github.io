@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -64,7 +64,7 @@
     
       <link rel="stylesheet" href="../../css/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -9479,12 +9479,16 @@ file document with the scan result.</p>
    schedules an antivirus scan job</li>
 <li>The file&rsquo;s <code>antivirus_scan.status</code> is set to <code>pending</code> in the same write as
    the new content, or to <code>skipped</code> if the file is larger than <code>max_file_size</code></li>
-<li>The worker retrieves the file, sends it to ClamAV for scanning</li>
+<li>The worker retrieves the file, sends it to ClamAV for scanning. When clamd,
+   Swift or the network fails, the job is retried after 1 and 2 minutes, and
+   the <code>error</code> status is written only after the last attempt</li>
 <li>The scan result is stored in the file document&rsquo;s <code>antivirus_scan</code> field (an
    existing <code>skipped</code> status is not rewritten, but the notification is still
    sent)</li>
-<li>If the file is infected, skipped, or an error occurs, a notification is sent
-   to the user (if enabled)</li>
+<li>If the file is infected or skipped, a notification is sent to the user (if
+   enabled). An <code>error</code> sends none: it usually comes from clamd, Swift or the
+   network, not from the file. A file larger than clamd&rsquo;s <code>StreamMaxLength</code>
+   also ends in <code>error</code>, so <code>StreamMaxLength</code> must be at least <code>max_file_size</code></li>
 </ul>
 <p>A file keeps the <code>pending</code> status forever when its scan job never writes a
 verdict, e.g. when the job was lost or failed on all its attempts. The
@@ -9505,6 +9509,11 @@ for a complete example.</p>
 <ul>
 <li>ClamAV daemon (<code>clamd</code>) must be running and accessible at the configured address</li>
 <li>The daemon should be configured with appropriate scan limits</li>
+<li>The <code>concurrency</code> of the <code>antivirus</code> worker, added up over all the stacks
+  that share a clamd, must not exceed its <code>MaxThreads</code>. Above that, clamd queues
+  the scans, stops reading the files when its queue is full, and the scans
+  fail. Use a <code>concurrency</code> of <code>0</code> on the stacks that must not scan: they still
+  push the scan jobs, which wait in the job queue for the stacks that scan.</li>
 </ul>
 <h3 id="allowed-actions-and-sync-clients">Allowed actions and sync clients<a class="headerlink" href="#allowed-actions-and-sync-clients" title="Permanent link">&para;</a></h3>
 <p>The <code>actions</code> setting lists, for each scan status, the actions allowed on a
