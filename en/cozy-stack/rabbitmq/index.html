@@ -8611,6 +8611,13 @@ messages; if no queue is bound when the Stack publishes, the user receives
   see below.</li>
 <li><code>com.twake.drive.folder.changed.v1</code>: the activity digest of an organization
   drive, see below.</li>
+<li><code>com.twake.drive.file.trashed.v1</code> and <code>com.twake.drive.file.restored.v1</code>:
+  a pointer file of Docs or Grist moved to the trash or taken out of it, read
+  by their side services. The jobs that publish them retry, so the events of a
+  file can arrive out of order. <code>time</code>, the time of the write on the stack
+  node that made it, is only a hint: with clock skew between nodes, check the
+  current state of the file, as
+  <a href="../adr/012-adr-external-document-pointers/">ADR 012</a> says.</li>
 </ul>
 <h4 id="quota-exchange"><code>quota</code> exchange<a class="headerlink" href="#quota-exchange" title="Permanent link">&para;</a></h4>
 <p>Routing key: <code>storage.usage.reported</code>, read by Twake Quota

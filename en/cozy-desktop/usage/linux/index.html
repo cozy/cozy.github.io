@@ -7482,6 +7482,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Running">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubuntu-2404-and-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ubuntu 24.04 and later
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7972,6 +7989,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Running">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ubuntu-2404-and-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ubuntu 24.04 and later
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8195,6 +8229,31 @@ checkbox. Or in a terminal:
 </code></pre></div></p>
 <p>On first run, the application should have configured itself to run automatically
 on system start.</p>
+<h3 id="ubuntu-2404-and-later">Ubuntu 24.04 and later<a class="headerlink" href="#ubuntu-2404-and-later" title="Permanent link">&para;</a></h3>
+<p>Ubuntu uses AppArmor to restrict a kernel feature (unprivileged user namespaces)
+that the Chromium sandbox needs. Without an AppArmor profile, <em>Twake Desktop</em>
+detects the restriction and starts with the sandbox disabled.</p>
+<p>To run it with the sandbox, create the file <code>/etc/apparmor.d/twake-desktop</code> as
+root, with the real path of your AppImage (as given by <code>realpath</code>, not a symbolic
+link):
+<div class="highlight"><pre><span></span><code>abi &lt;abi/4.0&gt;,
+include &lt;tunables/global&gt;
+
+profile twake-desktop "/path/to/Twake-Desktop-x86_64.AppImage" flags=(unconfined) {
+  userns,
+
+  include if exists &lt;local/twake-desktop&gt;
+}
+</code></pre></div></p>
+<p>Keep the <code>userns,</code> line: without it, Ubuntu still blocks the sandbox and the
+application cannot start.</p>
+<p>Then load the profile and restart the application:
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apparmor_parser<span class="w"> </span>-r<span class="w"> </span>/etc/apparmor.d/twake-desktop
+</code></pre></div></p>
+<p>The profile has to be updated if you move or rename the AppImage.</p>
+<p>The profile applies to any file at this path. If the AppImage is in your home
+directory, a malicious program running with your account could replace it and use
+the permission that Ubuntu restricts.</p>
 <h2 id="where-are-the-application-files">Where are the application files?<a class="headerlink" href="#where-are-the-application-files" title="Permanent link">&para;</a></h2>
 <p>Almost everything is in the <code>*.AppImage</code> file however, if you have installed
 <code>appimaged</code>, the following additional files are created:</p>

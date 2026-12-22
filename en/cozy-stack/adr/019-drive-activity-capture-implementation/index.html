@@ -7792,32 +7792,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-hook-for-writes" class="md-nav__link">
+  <a href="#the-write-routes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The hook, for writes
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-mark" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The mark
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#capturerecord-for-what-a-write-cannot-say" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        capture.Record, for what a write cannot say
+        The write routes
       
     </span>
   </a>
@@ -7922,7 +7900,7 @@
 
 
 <h1 id="one-capture-for-the-activity-of-drive-implementation">One capture for the activity of Drive: implementation<a class="headerlink" href="#one-capture-for-the-activity-of-drive-implementation" title="Permanent link">&para;</a></h1>
-<p>Details of <a href="../019-adr-drive-activity-capture/">ADR 019</a>: the event, where it comes from, and its consumers. The names of types and functions are proposals, which the pull requests settle. The package is called <code>capture</code> below.</p>
+<p>Details of <a href="../019-adr-drive-activity-capture/">ADR 019</a>: the event, where it comes from, and its consumers. The code is in <code>model/capture</code> (the event, the consumers) and <code>web/middlewares/capture.go</code> (who makes a request).</p>
 <h2 id="the-event">The event<a class="headerlink" href="#the-event" title="Permanent link">&para;</a></h2>
 <p>An event is one action. It has no count: grouping belongs to the consumers.</p>
 <table>
@@ -7935,7 +7913,7 @@
 <tbody>
 <tr>
 <td>Action</td>
-<td>one of the six words below</td>
+<td>one of the four words below</td>
 </tr>
 <tr>
 <td>Item</td>
@@ -7943,11 +7921,11 @@
 </tr>
 <tr>
 <td>Actor</td>
-<td>who acts, as the request resolves it (<code>middlewares.ResolveRequestActor</code>): name, email, domain, whether it is a person (<code>Person</code>), whether it is the owner of the instance, or an anonymous holder of a link. Empty when nobody is named</td>
+<td>who acts, as the request resolves it (<code>middlewares.ResolveRequestActor</code>): name, email, domain, whether it is the owner of the instance, or somebody who is not named (the visitor of a link, or the holder of a preview code who has not accepted the sharing). A member who acts with their code, a drive code included, is named by that member alone: name, email and domain</td>
 </tr>
 <tr>
 <td>Via</td>
-<td>what the action went through: the personal drive, a sharing, a shared drive or a public link, with its id. For a sharing: whether this instance owns it, and whether the drive reports its activity</td>
+<td>what the action went through: a sharing, shared drives included, or a public link, with its id. Empty when the owner of the instance acts with their own token</td>
 </tr>
 <tr>
 <td>Time</td>
@@ -7959,8 +7937,8 @@
 <li><code>directory</code> is the type the stack stores. People and other services say &ldquo;folder&rdquo;: it is the same thing.</li>
 <li>The MIME type and the class tell a note, a shortcut or an Office document from another file. There is no field and no action for them.</li>
 <li>No IP: the public link events keep theirs in their own documents (see &ldquo;Not consumers yet&rdquo;).</li>
-<li><code>capture</code> cannot import <code>web/middlewares</code>, <code>model/sharing</code> or <code>model/office</code>: <code>model/office</code> calls it, and <code>model/sharing</code> imports <code>model/office</code>. So the actor has its own type there, which the callers fill, and <code>Via</code> holds an id, not a <code>*sharing.Sharing</code>.</li>
-<li>The request actor has no email today. The capture pull request adds it, as the digest names its members by email.</li>
+<li><code>capture</code> cannot import <code>web/middlewares</code>, <code>model/sharing</code> or <code>model/office</code>: <code>model/office</code> will call it, and <code>model/sharing</code> imports <code>model/office</code>. So the actor has its own type (<code>capture.Actor</code>), which the callers fill, and <code>Via</code> holds an id, not a <code>*sharing.Sharing</code>.</li>
+<li>The request actor has no email. The event takes the name and the email of the member from the sharing, as its owner knows them: the public name, which the member chooses, is used only when the owner has no name for them. The event of the owner has no name and no email, as each write would read the settings of the instance: a consumer that needs them reads them from the instance it is given.</li>
 </ul>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <table>
@@ -7975,150 +7953,211 @@
 <tbody>
 <tr>
 <td><code>created</code></td>
-<td>a file or folder appears: an upload, a copy, a new note, a new folder</td>
+<td>a file or folder appears: an upload, a copy, a new note, a new folder, a move to another drive</td>
 <td>file, directory</td>
-<td>the hook</td>
+<td>the write routes, and the moves between drives</td>
 </tr>
 <tr>
 <td><code>updated</code></td>
 <td>the content of a file is replaced</td>
 <td>file</td>
-<td>the hook for an upload over the file; <code>Record</code> for a note change and an Office save</td>
-</tr>
-<tr>
-<td><code>moved</code></td>
-<td>a file or folder goes to another folder</td>
-<td>file, directory</td>
-<td>the hook; <code>Record</code> for a move between two drives</td>
+<td>an upload over the file, a restored version, a note change, an Office save</td>
 </tr>
 <tr>
 <td><code>trashed</code></td>
 <td>a file or folder is moved to the trash</td>
 <td>file, directory</td>
-<td>the hook</td>
+<td>the trash routes, and <code>move_to_trash</code> in a <code>PATCH</code></td>
 </tr>
 <tr>
-<td><code>opened</code></td>
+<td><code>restored</code></td>
+<td>a file or folder is taken out of the trash</td>
+<td>file, directory</td>
+<td>the restore routes</td>
+</tr>
+<tr>
+<td><code>opened</code>, planned</td>
 <td>the content of a file is fetched to be shown, or a folder is listed</td>
 <td>file, directory</td>
-<td><code>Record</code></td>
+<td>the read routes</td>
 </tr>
 <tr>
-<td><code>downloaded</code></td>
+<td><code>downloaded</code>, planned</td>
 <td>a file, a folder or an archive is downloaded</td>
 <td>file, directory</td>
-<td><code>Record</code></td>
+<td>the read routes</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>The words are those of the code on master: <code>opened</code> and <code>downloaded</code> in <code>model/publiclink</code>, <code>created</code> and <code>updated</code> in <code>model/driveactivity</code>.</li>
-<li>Renames, restores, permanent deletions and metadata changes give no event: no consumer needs them. An action is added with the consumer that needs it.</li>
-<li><code>opened</code> and <code>downloaded</code> are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
+<li>The words are those used by the other features: <code>opened</code> and <code>downloaded</code> in <code>model/publiclink</code>, <code>created</code> and <code>updated</code> in <code>model/driveactivity</code>.</li>
+<li>Renames, moves inside a drive, permanent deletions and metadata changes give no event: the notifications do not need them. An action is added with the consumer that needs it: the pointer events added <code>trashed</code> and <code>restored</code>. A folder gives one event, not one per file it holds.</li>
+<li>This version has <code>created</code>, <code>updated</code>, <code>trashed</code> and <code>restored</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
 </ul>
 <h2 id="where-the-events-come-from">Where the events come from<a class="headerlink" href="#where-the-events-come-from" title="Permanent link">&para;</a></h2>
-<h3 id="the-hook-for-writes">The hook, for writes<a class="headerlink" href="#the-hook-for-writes" title="Permanent link">&para;</a></h3>
-<ul>
-<li><code>capture</code> adds a listener with <code>couchdb.AddHook</code> on <code>io.cozy.files</code>, for the creations and the updates. <code>couchdb.RTEvent</code> calls it with the document the caller wrote, so a mark in memory is visible, and with the old document.</li>
-<li>Every write of a file or folder document ends there: the indexer of the VFS (<code>model/vfs/couchdb_indexer.go</code>), the indexer of the replication (<code>model/sharing/indexer.go</code>, which writes with <code>bulkForceUpdateDoc</code>), and the bulk writes.</li>
-<li>The listener tells the action from the two documents. The capture pull request writes these rules, with a test for each case that looks like another:</li>
-<li>an upload creates the file in two steps, a first revision with <code>trashed: true</code>, then the real one;</li>
-<li>a replicated creation is an update with no old document;</li>
-<li>the files of a folder moved to the trash or restored only change their <code>trashed</code> flag (<code>setTrashedForFilesInsideDir</code>), and give nothing;</li>
-<li>the sub-folders of a moved folder only change their <code>path</code> (<code>MoveDir</code>), and give nothing.</li>
-<li>A document that is neither a <code>*vfs.FileDoc</code> nor a <code>*vfs.DirDoc</code> is ignored.</li>
-<li>The listener is called while the VFS holds its lock (<code>afs.mu</code> and its S3 and Swift equivalents), which the stack processes share. It reads nothing and writes nothing: it builds the event from the two documents and the mark, and puts it in a queue in memory. One goroutine per stack process gives the events to the consumers. The queue has a limit: when it is full, the event is dropped and counted.</li>
-<li><a href="https://github.com/linagora/cozy-stack/pull/5464">#5464</a> adds its own hook in <code>model/vfs</code> (<code>vfs.FileChanged</code>, <code>vfs.DirChanged</code>) for the pointer events. The capture does not need it.</li>
-</ul>
-<h3 id="the-mark">The mark<a class="headerlink" href="#the-mark" title="Permanent link">&para;</a></h3>
-<p>A write does not say who acts. The caller says it on the document it writes, in memory. #5464 has such a mark (<code>vfs.Gesture</code>), with who acts.</p>
-<ul>
-<li>The mark holds the actor and <code>Via</code>, or &ldquo;already recorded&rdquo; when <code>Record</code> gave the event.</li>
-<li>It is never stored, and it cannot come from a request: the replication decodes the file a member sends into a struct that embeds <code>*vfs.FileDoc</code> (<code>FileDocWithRevisions</code>), so the mark is not a JSON field, and the replicator sets it after the decoding.</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>Who marks</th>
-<th>For</th>
-<th>With</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>The handlers of <code>web/files</code>, <code>web/sharings</code> and <code>web/notes</code> that write a file or folder</td>
-<td>the personal drive, the shared drives (their requests run these handlers through the proxy), the public links</td>
-<td><code>middlewares.GetActor(c)</code>, and the sharing or link of the request</td>
-</tr>
-<tr>
-<td>The replicator (<code>web/sharings/replicator.go</code>)</td>
-<td>the changes a member pushes in a synchronized share</td>
-<td>the member of the request (<code>requestMember</code>), and the sharing</td>
-</tr>
-<tr>
-<td><code>writeFile</code> of <code>model/note</code></td>
-<td>every save of a note: its job, <code>POST /notes/:id/sync</code>, <code>PUT /notes/:id/schema</code></td>
-<td>&ldquo;already recorded&rdquo;</td>
-</tr>
-<tr>
-<td>The Office callback</td>
-<td>the save of an Office document</td>
-<td>&ldquo;already recorded&rdquo;</td>
-</tr>
-<tr>
-<td>The moves between two drives (<code>web/sharings/move.go</code>)</td>
-<td>the folders and files they create on the destination</td>
-<td>&ldquo;already recorded&rdquo;</td>
-</tr>
-<tr>
-<td>Nobody</td>
-<td>the jobs and the imports: unzip, trash, <code>model/move</code>, <code>model/nextcloud</code></td>
-<td>the event has no actor and no <code>Via</code></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>The capture pull request lists the write routes a member or a link visitor can reach, says for each one whether it marks, and has a test for each. A route that forgets the mark gives an event that the notifications drop, and nothing else would tell.</li>
-<li>A konnector or a service that writes through the API is marked as any request: its actor is the instance, with <code>Person</code> false.</li>
-</ul>
-<h3 id="capturerecord-for-what-a-write-cannot-say"><code>capture.Record</code>, for what a write cannot say<a class="headerlink" href="#capturerecord-for-what-a-write-cannot-say" title="Permanent link">&para;</a></h3>
+<p>Every event comes from <code>capture.Record</code>, called once the action has succeeded.</p>
 <table>
 <thead>
 <tr>
 <th>Called from</th>
-<th>Action</th>
+<th>For</th>
+<th>Who acts</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>The routes that read a file or list a folder, next to <code>RecordActivity</code> and the <code>Track*</code> calls of <code>web/publiclinkevents</code> (ADR 016, point 1)</td>
-<td><code>opened</code>, <code>downloaded</code></td>
+<td>The handlers of <code>web/files</code>, <code>web/notes</code> and <code>web/shortcuts</code> that write a file or folder</td>
+<td>the personal drive, the shared drives (their requests run these handlers through the proxy), the public links</td>
+<td><code>middlewares.RecordWrite(c, action, item)</code>: the actor, and the sharing or link of the request</td>
 </tr>
 <tr>
-<td>The change of a note (<code>PatchNote</code>)</td>
-<td><code>updated</code></td>
+<td>The moves and copies to a shared drive of the same stack (<code>web/sharings/move.go</code>)</td>
+<td>the folders and files they create on the destination, or the one they move between two drives of an instance</td>
+<td>the member, as the owner of the drive knows them, and the drive</td>
 </tr>
 <tr>
-<td>The Office callback, once per person of the editing session (ADR 016, point 2)</td>
-<td><code>updated</code></td>
+<td>The routes that read a file or list a folder, next to <code>RecordActivity</code> and the <code>Track*</code> calls of <code>web/publiclinkevents</code> (ADR 016, point 1), not yet</td>
+<td>the reads: <code>opened</code>, <code>downloaded</code></td>
+<td>the actor, and the sharing or link of the request</td>
 </tr>
 <tr>
-<td>A move of a folder or a file between two drives, once for what is moved</td>
-<td><code>moved</code></td>
+<td>The change of a note (<code>PatchNote</code>), not yet</td>
+<td>the notes: <code>updated</code></td>
+<td>the actor, and the sharing or link of the request</td>
+</tr>
+<tr>
+<td>The Office callback (ADR 016, point 2), not yet</td>
+<td>the Office documents: <code>updated</code></td>
+<td>each person of the editing session</td>
 </tr>
 </tbody>
 </table>
-<p><code>Record</code> queues the event as the hook does.</p>
+<ul>
+<li><code>Record</code> calls, in the request, each consumer whose <code>wants</code> accepts the event. A consumer that panics is logged and stops neither the others nor the request.</li>
+<li>A new content gives <code>updated</code> only when its size or its checksum changes.</li>
+<li>A move that deletes its source gives its event before the deletion, which can fail.</li>
+<li>A route that fails after its write gives no event, such as a new note whose trigger cannot be set up (<code>note.Create</code>). A client that retries creates a second item, which gives one.</li>
+<li>The jobs and the imports (unzip, trash, <code>model/move</code>, <code>model/nextcloud</code>), and the replication of the synchronized shares, give no event.</li>
+<li>A route that forgets the call gives no event, and nothing else tells.</li>
+<li>A konnector or a service that writes through the API gives an event as any request: its actor is the instance.</li>
+<li>The automatic writes of the flagship app of the owner (<code>isAutomaticWrite</code> in <code>web/files</code>), such as the photo backup, give no event.</li>
+</ul>
+<h3 id="the-write-routes">The write routes<a class="headerlink" href="#the-write-routes" title="Permanent link">&para;</a></h3>
+<p>The routes that a member or the visitor of a link can reach, and that write a file or folder. <code>/sharings/drives/:id</code> gives the same routes as <code>/files</code> for a shared drive.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /files/</code> and <code>POST /files/:file-id</code>, for a file (an imported note included) or a folder</td>
+<td><code>created</code></td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/:id/</code> and <code>POST /sharings/drives/:id/:file-id</code></td>
+<td><code>created</code></td>
+</tr>
+<tr>
+<td><code>PUT /files/:file-id</code>, <code>PUT /sharings/drives/:id/:file-id</code></td>
+<td><code>updated</code>, when the content changes</td>
+</tr>
+<tr>
+<td><code>POST /files/:file-id/copy</code>, <code>POST /sharings/drives/:id/:file-id/copy</code></td>
+<td><code>created</code></td>
+</tr>
+<tr>
+<td><code>POST /files/revert/:file-id/:version-id</code></td>
+<td><code>updated</code>, when the content changes</td>
+</tr>
+<tr>
+<td><code>POST /notes</code>, <code>POST /sharings/drives/:id/notes</code></td>
+<td><code>created</code></td>
+</tr>
+<tr>
+<td><code>POST /shortcuts</code></td>
+<td><code>created</code></td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/move</code>, to a shared drive of another instance of the stack, or a copy in the same instance</td>
+<td><code>created</code>, for each folder and file</td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/move</code>, to a shared drive of another stack</td>
+<td><code>created</code>, for each folder and file, on the stack of the owner, by the routes of <code>/sharings/drives/:id</code></td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/move</code>, a move to another drive of the same instance</td>
+<td><code>created</code>, for the file or folder moved</td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/move</code>, a move inside a drive</td>
+<td>none: only the metadata changes</td>
+</tr>
+<tr>
+<td><code>POST /sharings/drives/move</code>, to the personal drive of the person</td>
+<td>none: they write in their own drive</td>
+</tr>
+<tr>
+<td><code>PATCH /files/:file-id</code>, <code>PATCH /files/</code>, <code>PATCH /files/metadata</code></td>
+<td><code>trashed</code> with <code>move_to_trash</code>, else none: a rename, a move or another metadata</td>
+</tr>
+<tr>
+<td><code>PATCH /sharings/drives/:id/:file-id</code></td>
+<td>none: a rename, a move or another metadata. It ignores <code>move_to_trash</code>: a member trashes with <code>DELETE</code></td>
+</tr>
+<tr>
+<td><code>DELETE /files/:file-id</code>, and the same on a shared drive</td>
+<td><code>trashed</code></td>
+</tr>
+<tr>
+<td><code>POST /files/trash/:file-id</code>, and the same on a shared drive</td>
+<td><code>restored</code></td>
+</tr>
+<tr>
+<td><code>DELETE /files/trash/:file-id</code>, and the same on a shared drive</td>
+<td>none: a deletion</td>
+</tr>
+<tr>
+<td><code>POST /files/:file-id/versions</code>, and the same on a shared drive</td>
+<td>none: a new version with the same content</td>
+</tr>
+<tr>
+<td>the routes of the references (<code>relationships</code>), <code>POST /sharings/drives/:id/:file-id/drives</code></td>
+<td>none: metadata</td>
+</tr>
+<tr>
+<td><code>PATCH /notes/:id</code>, <code>PUT /notes/:id/title</code>, <code>POST /notes/:id/sync</code>, <code>PUT /notes/:id/schema</code></td>
+<td><code>updated</code>, not yet</td>
+</tr>
+<tr>
+<td><code>POST /office/callback</code></td>
+<td><code>updated</code>, not yet</td>
+</tr>
+<tr>
+<td><code>POST /office/keys/:key</code></td>
+<td>none: the conflict copy that the stack makes of a document</td>
+</tr>
+<tr>
+<td><code>PUT /sharings/:sharing-id/io.cozy.files/:id</code> and its <code>/metadata</code>, <code>POST /sharings/:sharing-id/_bulk_docs</code></td>
+<td>none: the synchronized shares are not supported</td>
+</tr>
+</tbody>
+</table>
+<p>A folder created with a <code>Path</code> (<code>POST /files/</code>) gives no event: it needs a permission on all the files, which neither a member nor a visitor has.</p>
 <h2 id="consumers">Consumers<a class="headerlink" href="#consumers" title="Permanent link">&para;</a></h2>
-<p>A consumer is a function that takes the events it wants and ignores the others. It adds itself at startup:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// A Consumer is called for every event, outside the lock of the VFS. It</span>
-<span class="c1">// returns at once for an event it does not want, and logs its own errors.</span>
+<p>A consumer is a function that receives the events it wants. It adds itself at startup:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// A Consumer is called for each event it wants, one at a time, outside the</span>
+<span class="c1">// request and the lock of the VFS. It logs its own errors.</span>
 <span class="kd">type</span><span class="w"> </span><span class="nx">Consumer</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="nx">Event</span><span class="p">)</span>
 
-<span class="kd">func</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="nx">Consumer</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">wants</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">Event</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="nx">consumer</span><span class="w"> </span><span class="nx">Consumer</span><span class="p">)</span>
 </code></pre></div>
 <ul>
-<li>A consumer can read the flags and its settings. It first checks what costs nothing: the action, the item, <code>Via</code>, the context of the instance.</li>
+<li><code>wants</code> is called in the request, so it reads only the event, with no I/O: the action, the item, the owner, the kind of <code>Via</code>. The instance of an event is loaded (one read of the global database) only when a consumer wants it.</li>
+<li>The consumer can then read the flags and its settings. It first checks what costs nothing, such as the context of the instance.</li>
 <li>A consumer that groups keeps its own window in Redis, bounds it, and flushes it with its own job, as <code>model/driveactivity</code> does today (<code>store.add</code>, <code>scheduleFlush</code>, <code>take</code>, <code>drop</code>).</li>
 </ul>
 <table>
@@ -8136,16 +8175,16 @@
 <tbody>
 <tr>
 <td>Mails (<a href="../016-adr-drive-notifications/">ADR 016</a>)</td>
-<td>what the toggles of the owner select (below), through a sharing, a shared drive or a public link</td>
-<td>what the owner does, the events without an actor, the instances that do not own the sharing, the toggles that are off</td>
+<td>what the toggles of the owner select (below), through a shared drive or a public link</td>
+<td>what the owner does, the synchronized shares, the instances that do not own the sharing, the toggles that are off</td>
 <td>per sharing or link, by person, item and action</td>
 <td>mails, from the journal <code>io.cozy.sharings.activity</code></td>
-<td>the flag <code>drive.sharing_activity.enabled</code></td>
+<td>the flag <code>drive.sharing-activity.enabled</code></td>
 <td>proposed</td>
 </tr>
 <tr>
 <td>Shared drive digest (<a href="../010-adr-drive-activity-digest/">ADR 010</a>)</td>
-<td><code>created</code>, <code>updated</code>, <code>trashed</code> on a file, by a member of a shared drive that reports its activity</td>
+<td><code>created</code>, <code>updated</code>, <code>trashed</code> (to add) on a file, by a member of a shared drive that reports its activity</td>
 <td>the events without a member&rsquo;s email</td>
 <td>per drive, by member and folder</td>
 <td>one event per member and top folder on the <code>activity</code> exchange</td>
@@ -8154,12 +8193,21 @@
 </tr>
 <tr>
 <td>Drive events (<a href="https://github.com/linagora/cozy-stack/pull/5362">#5362</a>)</td>
-<td><code>created</code>, <code>updated</code>, <code>trashed</code> on a file, in the personal drive</td>
+<td><code>created</code>, <code>updated</code>, <code>trashed</code> (to add) on a file, in the personal drive</td>
 <td>for its author to say</td>
 <td>the updates of a file</td>
 <td>one CloudEvent per file on the <code>activity</code> exchange</td>
 <td><code>drive_activity.file_events</code> in the context</td>
 <td>open pull request, with its own capture</td>
+</tr>
+<tr>
+<td>Pointer events (<a href="../012-adr-external-document-pointers/">ADR 012</a>)</td>
+<td><code>trashed</code>, <code>restored</code> on a pointer file</td>
+<td>the other files</td>
+<td>none: one job per event</td>
+<td>one CloudEvent per event on the <code>activity</code> exchange, read by the side services of Docs and Grist</td>
+<td>a pointer file, which only the stack writes</td>
+<td><code>model/pointer/events.go</code></td>
 </tr>
 </tbody>
 </table>
@@ -8272,33 +8320,32 @@
 <td><code>model/driveusage</code></td>
 </tr>
 <tr>
-<td><code>integrations</code></td>
-<td>the pointer events</td>
-<td>no: integration events</td>
-<td>#5464, <a href="https://github.com/linagora/twake-adr/pull/11">ADR 077 of twake-adr</a></td>
+<td><code>activity</code></td>
+<td>the trash and restore of a pointer file</td>
+<td>yes</td>
+<td><code>model/pointer/events.go</code></td>
 </tr>
 </tbody>
 </table>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A file created, overwritten, moved and trashed through <code>web/files</code> gives one event each, with the actor and the <code>Via</code> of the request.</li>
-<li>An upload gives one <code>created</code>, not one per step of its creation.</li>
-<li>A folder moved or trashed with files and sub-folders inside gives one event, for the folder. A folder restored gives none.</li>
-<li>A folder moved between two drives gives one <code>moved</code>, and no <code>created</code> on the destination.</li>
-<li>A member who pushes a change in a synchronized share is its actor. A mark sent in the body of the request is ignored.</li>
-<li>A write that nobody marked gives an event without an actor. A save of a note, by its job or by a request, and a save of an Office document give none, and <code>Record</code> gives one per person.</li>
-<li>Each write route a member or a link visitor can reach gives an event with an actor.</li>
-<li>The listener makes no request to CouchDB or Redis.</li>
-<li>A full queue drops the event and counts it.</li>
+<li>A file created and overwritten through <code>web/files</code> gives one event each, with the actor and the <code>Via</code> of the request.</li>
+<li>An upload gives one <code>created</code>.</li>
+<li>A rename and a move inside a drive give no event, for a file as for a folder that holds files.</li>
+<li>A trash and a restore give one event, for a file as for a folder that holds files.</li>
+<li>A token that stands for no person gives an event whose actor is a service, also through the shared drive proxy of the same stack.</li>
+<li>A folder moved to the drive of another instance gives one <code>created</code> per folder and file. Moved to another drive of the same instance, it gives one.</li>
+<li>The same content sent again, or restored, gives no event.</li>
+<li>Each route that gives an event in &ldquo;The write routes&rdquo; gives it with its actor.</li>
+<li>A consumer that panics stops neither the others nor the request.</li>
 </ul>
 <h2 id="pull-requests">Pull requests<a class="headerlink" href="#pull-requests" title="Permanent link">&para;</a></h2>
 <ol>
-<li>The mark in <code>model/vfs</code>. It comes with #5464, or from a small pull request by its author before it.</li>
-<li>The <code>capture</code> package: the event, <code>Record</code>, the listener, the queue, <code>Register</code>, the email of the request actor, and the list of the write routes with their marks.</li>
+<li>The <code>capture</code> package (the event, <code>Record</code>, <code>Register</code>), and its calls in the write routes.</li>
+<li><code>Record</code> for the reads, the note changes and the Office saves.</li>
 <li>The notifications of ADR 016, in the order of its rollout (point 10).</li>
-<li>The shared drive digest and the Drive events of #5362 as consumers, once question 3 of the ADR is settled.</li>
 </ol>
-<p>The public link events and the recents can follow, each in its own pull request.</p>
+<p>The shared drive digest and the Drive events of #5362 can follow, each in a pull request of its own. The public link events and the recents keep their own hooks.</p>
 
 
 

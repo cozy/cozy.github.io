@@ -7814,10 +7814,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-two-ways-in" class="md-nav__link">
+  <a href="#2-one-way-in" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Two ways in
+        2. One way in
       
     </span>
   </a>
@@ -7907,10 +7907,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#open-questions" class="md-nav__link">
+  <a href="#what-this-version-leaves-as-is" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Open questions
+        What this version leaves as is
       
     </span>
   </a>
@@ -8002,8 +8002,7 @@
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p>The activity of a drive is captured once, as one event, and the features that need it add themselves as its consumers.</p>
 <div class="highlight"><pre><span></span><code>flowchart LR
-  req["request handlers, replicator"] -- "mark who acts" --&gt; write["write of a file or folder document"]
-  write -- "CouchDB hook" --&gt; ev(("event"))
+  write["upload, copy, new folder, new note, move between drives"] -- "Record" --&gt; ev(("event"))
   read["open, download, note change, Office save"] -- "Record" --&gt; ev
   ev --&gt; c1["notifications (ADR 016)"]
   ev --&gt; c2["shared drive digest (ADR 010)"]
@@ -8014,32 +8013,35 @@
 <ul>
 <li>An event is one action: who did what, to which item, through what.</li>
 <li>It has four parts, and no name with dots:</li>
-<li>the action, one of six words: <code>created</code>, <code>updated</code>, <code>moved</code>, <code>trashed</code>, <code>opened</code>, <code>downloaded</code>;</li>
+<li>the action: <code>created</code> and <code>updated</code> in this version, <code>opened</code> and <code>downloaded</code> with the reads. Another word, such as <code>moved</code> or <code>trashed</code>, comes with the consumer that needs it;</li>
 <li>the item, a file or a folder, with what its document already says of it: its type, its MIME type, its class;</li>
 <li>the actor, as the request resolves it (<code>middlewares.ResolveRequestActor</code>);</li>
-<li>what the action went through: the personal drive, a sharing, a shared drive or a public link.</li>
+<li>what the action went through: a sharing, shared drives included, or a public link. It is empty when the owner of the instance acts with their own token.</li>
 <li>There is no action per kind of item. A note edited is <code>updated</code> on a file whose MIME type is the one of a note.</li>
 <li>It holds nothing made for one consumer. The names with dots, such as a CloudEvent type or the key of a mail preference, belong to what a consumer sends out, and are defined with that consumer.</li>
 </ul>
-<h3 id="2-two-ways-in">2. Two ways in<a class="headerlink" href="#2-two-ways-in" title="Permanent link">&para;</a></h3>
+<h3 id="2-one-way-in">2. One way in<a class="headerlink" href="#2-one-way-in" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Writes</strong> come from the hook the CouchDB layer already has (<code>couchdb.AddHook</code>), which every write of a file or folder document reaches, the replicated ones included. The action is told from what changed between the old document and the new one.</li>
-<li>The caller only marks who acts and through what, on the document it writes. A write that nobody marked, such as the one of a job or an import, gives an event with no actor.</li>
-<li><strong>Reads, note changes and Office saves</strong> come from one function, <code>Record</code>, called where the person is known: an open or a download writes nothing, and the save of a note or an Office document does not say who edited it. The hook skips these saves.</li>
-<li>The hook runs while the VFS holds its lock, so it does no I/O: it queues the event in memory, and the stack process gives it to the consumers afterwards.</li>
+<li>Every event comes from one function, <code>Record</code>, that a route calls once its action has succeeded, where the person who acts is known. The helpers of <code>web/middlewares</code> take the person, and the sharing or the link, from the request.</li>
+<li>The route knows the action: an upload creates a file, or replaces its content. The same content sent again gives no event.</li>
+<li>What no route of a person writes, such as a job, an import or the replication, gives no event: the notifications, the only consumer of the first version, would drop an event with no actor.</li>
+<li>Two cases are not supported: the synchronized shares, where each member has their own copy, and the move of an instance to another stack.</li>
+<li>The save of a note or an Office document does not say who edited it: <code>Record</code> is called where the people are known, not from the save.</li>
+<li><code>Record</code> gives the event to the consumers in the request, with no queue. Each consumer does one cheap write (Redis or memory), never fails the request, and logs its own errors, as <code>driveactivity.Count</code> does today.</li>
 </ul>
 <h3 id="3-a-folder-is-one-event">3. A folder is one event<a class="headerlink" href="#3-a-folder-is-one-event" title="Permanent link">&para;</a></h3>
 <ul>
-<li>An action on a folder is one event about that folder, whatever it holds. Moving or trashing a folder of 200,000 files writes many documents, but only the folder changes its place: the others give no event.</li>
-<li>A move between two drives is not a move for the stack: it creates the tree again on the destination and deletes the source. Its handler records one event for the folder, and marks the documents it copies so that the hook skips them.</li>
-<li>A folder uploaded file by file is one event per file. A consumer that cannot take that many groups them itself (point 4).</li>
+<li>An action on a folder is one event about that folder, whatever it holds. Moving or trashing a folder of 200,000 files writes many documents, but only the folder changes its place: the others give no event. In the first version, a folder moved inside a drive or trashed gives none either, as <code>moved</code> and <code>trashed</code> are not captured.</li>
+<li>A move to the drive of another instance is not a move for the stack: it creates the tree again on the destination and deletes the source. Each folder and file it creates in a shared drive is <code>created</code>, as in a copy. Between two stacks, the owner&rsquo;s stack only sees uploads, so both cases say the same thing.</li>
+<li>A move to another drive of the same instance is one <code>created</code> event, for the file or folder moved: what the folder holds stays in it.</li>
+<li>So a folder uploaded, copied or moved file by file is one event per file. A consumer that cannot take that many groups them itself (point 4).</li>
 </ul>
 <h3 id="4-consumers-add-themselves">4. Consumers add themselves<a class="headerlink" href="#4-consumers-add-themselves" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The capture does not know its consumers: each one adds itself at startup, as workers do with <code>job.AddWorker</code>. A new consumer changes neither the capture nor the routes.</li>
-<li>A consumer takes the events it wants and ignores the others. It keeps its own filter, flag, settings and output. The notifications leave out what the owner does, the Drive events do not.</li>
+<li>A consumer says which events it wants, from the event alone, and receives only those. It keeps its own filter, flag, settings and output. The notifications leave out what the owner does, the Drive events do not.</li>
 <li>A consumer that groups events keeps its own window, and bounds it: the digest counts per member and folder, the mails per person and item, the Drive events group the updates of a file. One window for all would change what each of them sends.</li>
-<li>An event that no consumer wants costs no write, in Redis or in CouchDB.</li>
+<li>An event that no consumer wants costs no write in Redis or in CouchDB.</li>
 </ul>
 <h3 id="5-what-is-stored-and-how-events-leave-the-stack">5. What is stored, and how events leave the stack<a class="headerlink" href="#5-what-is-stored-and-how-events-leave-the-stack" title="Permanent link">&para;</a></h3>
 <ul>
@@ -8048,7 +8050,7 @@
 </ul>
 <h3 id="6-best-effort">6. Best effort<a class="headerlink" href="#6-best-effort" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The capture promises no delivery. An event is lost when the stack stops between the action and the capture, or with events still queued in memory.</li>
+<li>The capture promises no delivery. An event is lost when the stack stops between the action and the capture, or when a consumer fails its write. Nothing waits in memory, so a restart of the stack loses nothing more.</li>
 <li>After that, each consumer says what it guarantees. One that publishes on RabbitMQ sets a retry delay that outlasts a restart of the broker, as the drive usage reports do, and gives its messages stable ids: a message published again is published twice, and only its receiver can drop it.</li>
 </ul>
 <h3 id="7-what-is-not-an-event-of-this-model">7. What is not an event of this model<a class="headerlink" href="#7-what-is-not-an-event-of-this-model" title="Permanent link">&para;</a></h3>
@@ -8059,36 +8061,32 @@
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A route has at most one call for the capture. A new consumer adds itself, with no new hook in the routes.</li>
-<li>Moves, folders moved to the trash, copies and replicated changes are seen without a route to list.</li>
-<li>The mark is still set by each handler that writes. A route that forgets it gives an event without an actor, which a consumer that names people drops. So the capture pull request lists the write routes, says for each one whether it marks, and tests it.</li>
-<li>A folder of 200,000 files is one event when it is moved or trashed, in a drive or between two.</li>
-<li>The hook is called for every write of a file or folder document, the bulk ones included: once per sub-folder of a moved folder, once per file of a folder moved to the trash. It compares two documents and returns.</li>
+<li>A route has one call for the capture, whatever the number of consumers. A new consumer adds itself, with no new hook in the routes.</li>
+<li>An action added later, such as <code>moved</code> or <code>trashed</code>, needs a call in its routes, not one per feature.</li>
+<li>A route that forgets the call gives no event, and nothing else tells. So the implementation notes list the write routes and say for each one which event it gives, and each route that gives one has a test.</li>
+<li>An event is lost when the request fails between the write and the call, so the call comes right after the write.</li>
+<li>A folder of 200,000 files copied or moved to the drive of another instance is 200,000 events, each one a write of each consumer that wants it, in the request that copies or moves. The consumers group them.</li>
+<li>A slow consumer slows the write routes: a consumer that needs more than one cheap write hands the rest to a job.</li>
 <li>A consumer&rsquo;s window has a cost of its own: the trigger and the job of its flush, about five writes in CouchDB per window.</li>
 <li>The capture needs no Redis. The consumers that group in Redis do, as the digest today.</li>
-<li>The hook is on master. Only the mark is missing: #5464, an open draft, has one.</li>
-<li>The digest and the Drive events keep their grouping and what they send. As consumers, they also see what their routes miss today: copies, new notes, note and Office saves, moves (see &ldquo;Open questions&rdquo;).</li>
-<li>The public link events and the recents keep their own hooks for now (see &ldquo;Open questions&rdquo;).</li>
+<li>The digest and the Drive events keep their own capture in this version (see &ldquo;What this version leaves as is&rdquo;).</li>
+<li>The public link events and the recents keep their own hooks (see &ldquo;What this version leaves as is&rdquo;).</li>
 </ul>
 <h2 id="alternatives">Alternatives<a class="headerlink" href="#alternatives" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>One window for all the consumers</strong>, before they see the events. It was the first version of this ADR. The digest counts per member and folder, the mails per person and item, and the Drive events publish each file: one window would change what each sends, share one limit between them, and make a consumer that fails hold back the others.</li>
-<li><strong>A new hook in the VFS</strong>, in the indexer of <code>model/vfs</code>. The replication writes through its own indexer (<code>model/sharing/indexer.go</code>) and would not reach it. Both indexers end in the hook of the CouchDB layer.</li>
+<li><strong>A hook on the writes</strong>, in the CouchDB layer (<code>couchdb.AddHook</code>) or in the VFS, with a mark on the document that says who acts. It sees the writes that no route reports, but a write that nobody marked gives no event: the jobs, the imports and the replication are out. Each route has to set the mark by hand, as it has to call <code>Record</code>, and the hook adds a field in memory on every file and folder, and code that runs while the VFS holds its lock.</li>
 <li><strong>A journal first.</strong> Every event is written in CouchDB on its instance, and the consumers read it with a cursor. It allows a replay, but it costs one document per event, syncs included, a relay job, checkpoints and a purge. No consumer needs to read the past today, except the mails of ADR 016, which keep their own journal. To revisit when a consumer needs a cursor: ADR 075 has it as an open question.</li>
 <li><strong>The broker first.</strong> Everything is published on RabbitMQ, and the stack&rsquo;s own consumers read queues. The mails and the reports would then need RabbitMQ, which the stack does not require, and the reads of every person would cross a bus shared by all the apps.</li>
-<li><strong>The capture in the callers only</strong>, as #5362 does and as ADR 016 first proposed. See the 88 calls of the context.</li>
-<li><strong>The writes only, without a mark.</strong> See the context: no actor, no reads, and writes nobody made.</li>
+<li><strong>The writes only, without the person who acts.</strong> See the context: no actor, no reads, and writes nobody made.</li>
 <li><strong>The changes feed of <code>io.cozy.files</code>.</strong> It has the limits of the writes alone, and it also loses the old document.</li>
 </ul>
-<h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Does the mark land with #5464, or in a small pull request of its own before it? To settle with its author.</li>
-<li>The mark of #5464 names who acts. Can it also say what the action went through?</li>
-<li>As consumers, do the digest and the Drive events send the writes their routes miss today (copies, new notes, note and Office saves, moves)? To settle with TwakeSpace for the digest, and with the author of #5362.</li>
-<li>A sync still gives the Drive events one event per file. How they bound it is for #5362 and ADR 075 to say.</li>
-<li>What does the event of a move between two drives say when the copy stops halfway?</li>
-<li>When do the public link events and the recents become consumers? Proposal: not in the first version. The per-link report counts a download when its link is prepared and keeps the IP, and the recents are written on the instance of the person who acts: both would change what is on master.</li>
-</ol>
+<h2 id="what-this-version-leaves-as-is">What this version leaves as is<a class="headerlink" href="#what-this-version-leaves-as-is" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The digest and the Drive events.</strong> As consumers, they would see writes that their routes miss today: copies, new notes, note and Office saves, moves between drives. An event does not tell an upload from a copy, so they could not send exactly what they send today. They keep their own capture, and each one moves to this one in a pull request of its own, which owns that change.</li>
+<li><strong>Bursts.</strong> The capture does not bound them: the sync of a desktop client gives one event per file, as an upload of many files does. Each consumer bounds its own window (point 4).</li>
+<li><strong>The public link events and the recents.</strong> The per-link report counts a download when its link is prepared and keeps the IP, and the recents are written on the instance of the person who acts. As consumers, both would change what they do on master, so they keep their own hooks.</li>
+</ul>
 
 
 
