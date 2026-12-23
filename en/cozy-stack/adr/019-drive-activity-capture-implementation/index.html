@@ -7913,7 +7913,7 @@
 <tbody>
 <tr>
 <td>Action</td>
-<td>one of the four words below</td>
+<td>one of the actions listed below</td>
 </tr>
 <tr>
 <td>Item</td>
@@ -7964,6 +7964,12 @@
 <td>an upload over the file, a restored version, a note change, an Office save</td>
 </tr>
 <tr>
+<td><code>renamed</code></td>
+<td>a pointer file gets a new name in the same folder without changing type</td>
+<td>pointer file</td>
+<td>the shared-drive metadata route</td>
+</tr>
+<tr>
 <td><code>trashed</code></td>
 <td>a file or folder is moved to the trash</td>
 <td>file, directory</td>
@@ -7991,8 +7997,9 @@
 </table>
 <ul>
 <li>The words are those used by the other features: <code>opened</code> and <code>downloaded</code> in <code>model/publiclink</code>, <code>created</code> and <code>updated</code> in <code>model/driveactivity</code>.</li>
-<li>Renames, moves inside a drive, permanent deletions and metadata changes give no event: the notifications do not need them. An action is added with the consumer that needs it: the pointer events added <code>trashed</code> and <code>restored</code>. A folder gives one event, not one per file it holds.</li>
-<li>This version has <code>created</code>, <code>updated</code>, <code>trashed</code> and <code>restored</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
+<li>Ordinary renames, moves inside a drive, permanent deletions and other metadata changes give no event. A folder gives one event, not one per file it holds.</li>
+<li>The pointer consumer maps <code>renamed</code> to <code>com.twake.drive.file.updated.v1</code> on <code>activity</code> for established Docs pointers only. Recording a rename requires <code>drive.pointer_rename_events.enabled</code> to be true in the instance flags, off by default. Without it, the route does not look up the pointer’s scope. The pointer must belong to the requested drive. A request forwarded with only the drive credential, or with a different original person than the member of that credential, gives <code>by: other</code> and no named author.</li>
+<li>This version has <code>created</code>, <code>updated</code>, <code>renamed</code>, <code>trashed</code> and <code>restored</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
 </ul>
 <h2 id="where-the-events-come-from">Where the events come from<a class="headerlink" href="#where-the-events-come-from" title="Permanent link">&para;</a></h2>
 <p>Every event comes from <code>capture.Record</code>, called once the action has succeeded.</p>
@@ -8009,6 +8016,11 @@
 <td>The handlers of <code>web/files</code>, <code>web/notes</code> and <code>web/shortcuts</code> that write a file or folder</td>
 <td>the personal drive, the shared drives (their requests run these handlers through the proxy), the public links</td>
 <td><code>middlewares.RecordWrite(c, action, item)</code>: the actor, and the sharing or link of the request</td>
+</tr>
+<tr>
+<td>The shared-drive metadata handler (<code>web/sharings/drives.go</code>)</td>
+<td>a pointer rename inside its folder</td>
+<td>the original actor, not the proxy credential</td>
 </tr>
 <tr>
 <td>The moves and copies to a shared drive of the same stack (<code>web/sharings/move.go</code>)</td>
@@ -8106,7 +8118,7 @@
 </tr>
 <tr>
 <td><code>PATCH /sharings/drives/:id/:file-id</code></td>
-<td>none: a rename, a move or another metadata. It ignores <code>move_to_trash</code>: a member trashes with <code>DELETE</code></td>
+<td><code>renamed</code> for an established Docs pointer within the requested drive that changes name without moving or changing type, only with the instance flag. A member trashes with <code>DELETE</code></td>
 </tr>
 <tr>
 <td><code>DELETE /files/:file-id</code>, and the same on a shared drive</td>
@@ -8202,11 +8214,11 @@
 </tr>
 <tr>
 <td>Pointer events (<a href="../012-adr-external-document-pointers/">ADR 012</a>)</td>
-<td><code>trashed</code>, <code>restored</code> on a pointer file</td>
-<td>the other files</td>
+<td><code>trashed</code>, <code>restored</code> on a pointer file; <code>renamed</code> on an eligible Docs pointer</td>
+<td>other files and other renames</td>
 <td>none: one job per event</td>
 <td>one CloudEvent per event on the <code>activity</code> exchange, read by the side services of Docs and Grist</td>
-<td>a pointer file, which only the stack writes</td>
+<td>a pointer file, which only the stack writes; for <code>renamed</code>, also the <code>drive.pointer_rename_events.enabled</code> instance flag</td>
 <td><code>model/pointer/events.go</code></td>
 </tr>
 </tbody>
@@ -8331,7 +8343,7 @@
 <ul>
 <li>A file created and overwritten through <code>web/files</code> gives one event each, with the actor and the <code>Via</code> of the request.</li>
 <li>An upload gives one <code>created</code>.</li>
-<li>A rename and a move inside a drive give no event, for a file as for a folder that holds files.</li>
+<li>A move inside a drive gives no event. A rename gives no event except for an eligible Docs pointer on an instance that opts in.</li>
 <li>A trash and a restore give one event, for a file as for a folder that holds files.</li>
 <li>A token that stands for no person gives an event whose actor is a service, also through the shared drive proxy of the same stack.</li>
 <li>A folder moved to the drive of another instance gives one <code>created</code> per folder and file. Moved to another drive of the same instance, it gives one.</li>

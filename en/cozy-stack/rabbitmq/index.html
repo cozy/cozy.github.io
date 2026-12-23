@@ -6936,11 +6936,50 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+        
           <li class="md-nav__item">
-  <a href="#drive-events-sent-to-docs-not-enabled" class="md-nav__link">
+  <a href="#drive-pointers-and-the-docs-side-service" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Drive events sent to Docs (not enabled)
+        Drive pointers and the Docs side service
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Drive pointers and the Docs side service">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-events-published-by-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File events published by Stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands-sent-by-the-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands sent by the service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#events-the-service-reads-but-stack-does-not-publish-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events the service reads but Stack does not publish here
       
     </span>
   </a>
@@ -8203,11 +8242,50 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+        
           <li class="md-nav__item">
-  <a href="#drive-events-sent-to-docs-not-enabled" class="md-nav__link">
+  <a href="#drive-pointers-and-the-docs-side-service" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Drive events sent to Docs (not enabled)
+        Drive pointers and the Docs side service
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Drive pointers and the Docs side service">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-events-published-by-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File events published by Stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands-sent-by-the-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands sent by the service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#events-the-service-reads-but-stack-does-not-publish-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events the service reads but Stack does not publish here
       
     </span>
   </a>
@@ -8611,13 +8689,8 @@ messages; if no queue is bound when the Stack publishes, the user receives
   see below.</li>
 <li><code>com.twake.drive.folder.changed.v1</code>: the activity digest of an organization
   drive, see below.</li>
-<li><code>com.twake.drive.file.trashed.v1</code> and <code>com.twake.drive.file.restored.v1</code>:
-  a pointer file of Docs or Grist moved to the trash or taken out of it, read
-  by their side services. The jobs that publish them retry, so the events of a
-  file can arrive out of order. <code>time</code>, the time of the write on the stack
-  node that made it, is only a hint: with clock skew between nodes, check the
-  current state of the file, as
-  <a href="../adr/012-adr-external-document-pointers/">ADR 012</a> says.</li>
+<li><a href="#drive-pointers-and-the-docs-side-service">Pointer file events</a>: trash and
+  restore for Docs and Grist.</li>
 </ul>
 <h4 id="quota-exchange"><code>quota</code> exchange<a class="headerlink" href="#quota-exchange" title="Permanent link">&para;</a></h4>
 <p>Routing key: <code>storage.usage.reported</code>, read by Twake Quota
@@ -8653,14 +8726,95 @@ Quota, which would drop its report. The payload is the <code>StorageUsageReporte
   The reports fail until Twake Quota has bound its queue to the routing key:
   turn the setting on once Twake Quota runs.</li>
 </ul>
-<h4 id="drive-events-sent-to-docs-not-enabled">Drive events sent to Docs (not enabled)<a class="headerlink" href="#drive-events-sent-to-docs-not-enabled" title="Permanent link">&para;</a></h4>
-<p>Configure a node for each participating instance context. An empty context
-means <code>default</code>; a named context never falls back to that node.</p>
-<p>The stack needs write access to <code>amq.default</code> in the selected vhost. This
-allows publishing to <strong>every queue</strong> there, not just the organization&rsquo;s
-queue. Before enabling delivery, isolate the vhost so only the stack can
-write to <code>amq.default</code> and only the intended service can consume its queue.
-Do not use the event&rsquo;s source or organization fields to authenticate a sender.</p>
+<h3 id="drive-pointers-and-the-docs-side-service">Drive pointers and the Docs side service<a class="headerlink" href="#drive-pointers-and-the-docs-side-service" title="Permanent link">&para;</a></h3>
+<p>A pointer is a Drive file that refers to a document in Docs. Stack reports
+what happened to the <strong>file</strong>. Docs decides who can access the <strong>document</strong>.
+The side service reads events and sends commands back to Stack.</p>
+<p>This describes <a href="../model/pointer/">Stack&rsquo;s pointer code</a> and the
+<a href="https://github.com/linagora/twake-docs-side-service/tree/508d2ce840ab63db8a043ca65b0553c9e912a2cd/src">Docs side service at 508d2ce</a>.
+<strong>Only trash and restore have both a Stack publisher and a service reader
+here.</strong> A queue name, a parser or a service binding does not mean that Stack
+handles the command or emits the corresponding event.</p>
+<h4 id="file-events-published-by-stack">File events published by Stack<a class="headerlink" href="#file-events-published-by-stack" title="Permanent link">&para;</a></h4>
+<p>Stack publishes CloudEvents on <code>activity</code>. The service binds its
+<code>twake-docs-side-service</code> queue to the event types and checks the exchange
+and routing key. For these two events the routing key and <code>type</code> are
+<code>com.twake.drive.file.trashed.v1</code> or <code>com.twake.drive.file.restored.v1</code>.</p>
+<p>The envelope has <code>specversion: "1.0"</code>, <code>source: "twake://drive"</code>, an event
+<code>id</code>, <code>type</code>, <code>time</code>, optional <code>twakeorg</code> and <code>data</code>:</p>
+<ul>
+<li><code>data.instance</code> and <code>data.id</code> identify the Stack instance and file.
+  Stack also sends <code>name</code>, <code>mime</code>, <code>updated_at</code> and, when present, <code>dir_id</code>.</li>
+<li><code>data.metadata.externalId</code> identifies the Docs document. Stack builds
+  this metadata from the file&rsquo;s protected <code>pointer</code> field, not user-supplied
+  metadata. It includes <code>externalRole</code> and <code>externalCopyOf</code> when set. The
+  service ignores a different MIME type or a missing or invalid external ID.
+  A role shown in Drive does not grant access in Docs.</li>
+<li><code>data.by</code> is <code>owner</code>, <code>member</code>, <code>link</code> or <code>other</code> (including service writes).
+  For owner and member actions, <code>actor.sub</code> identifies the instance owner
+  when available, not the acting member. There is no such owner on an
+  organization instance. For a member, <code>author.instance</code> identifies the
+  member. Both objects can include <code>email</code>. The service does not attribute
+  link, other or unattributed actions to the owner.</li>
+</ul>
+<p>The publisher selects the instance context&rsquo;s RabbitMQ node, falling back
+to <code>default</code> if no exact match exists. Restrict who can publish and consume
+on the broker: neither <code>source</code> nor <code>twakeorg</code> authenticates a sender.
+Retries reuse the event ID but can reorder events. <code>time</code> uses the file&rsquo;s
+write time or, if missing, the capture time. Clocks can differ across nodes;
+check current state rather than treating timestamps as proof of order.</p>
+<h4 id="commands-sent-by-the-service">Commands sent by the service<a class="headerlink" href="#commands-sent-by-the-service" title="Permanent link">&para;</a></h4>
+<p>The service publishes plain JSON on <code>drive</code>. Stack defines the queue name
+<code>stack.drive.pointers</code> and both routing keys in
+<a href="../model/pointer/command.go">command.go</a>, but has no registered consumer
+for them here. A broker confirmation is not a result from Stack.</p>
+<ul>
+<li><code>drive.pointer.batch</code>: <code>app</code>, <code>mime</code>, <code>folder</code> and <code>items</code>. Stack&rsquo;s parser
+  accepts 1 to 200 items. Each item names an <code>instance</code>, an operation
+  (<code>op</code>) and <code>asOf</code>, when the service read the state it is sending.</li>
+<li><code>ensure</code>, <code>remove</code>, <code>trash</code> and <code>restore</code> name an <code>externalId</code>. A
+    <code>fileId</code> targets a particular file. Without one, <code>scope: "drive"</code>
+    selects shared drives owned by the instance. An <code>ensure</code> can carry
+    <code>name</code>, <code>role</code>, <code>dirId</code>, <code>member</code>, <code>fallback</code> (<code>instance</code>, <code>folder</code>),
+    <code>proof</code>, <code>onlyIfExists</code> and <code>trashed</code>.</li>
+<li><code>sync</code> sends the desired personal set (<code>scope: "personal"</code>, <code>wanted</code>).
+    Each entry has <code>externalId</code>, <code>name</code> and optionally <code>role</code>,
+    <code>onlyIfExists</code> and <code>trashed</code>. This is not a list of changes.</li>
+<li><code>drive.sharing.describe</code>: <code>instance</code> (the drive owner) and <code>sharing_id</code>.
+  The service expects a drive state event, not an inline reply.</li>
+</ul>
+<h4 id="events-the-service-reads-but-stack-does-not-publish-here">Events the service reads but Stack does not publish here<a class="headerlink" href="#events-the-service-reads-but-stack-does-not-publish-here" title="Permanent link">&para;</a></h4>
+<p>These are also bindings on <code>activity</code>. The fields below are in <code>data</code>.</p>
+<ul>
+<li><strong>Creation echo</strong> (<code>com.twake.drive.file.created.v1</code>). The service
+  recognizes its own write when <code>written_by</code> matches its configured app
+  and <code>by</code> is absent or empty. Setting <code>by: "other"</code> does not work.
+  For an <code>ensure</code> with <code>dirId</code> and <code>proof</code>, the service expects that proof
+  as <code>creation_proof</code> only on the resulting creation. It passes the proof
+  and, if present, the drive identified by <code>drive_id</code> to Docs for validation.
+  Without the proof it ignores its own creation. Stack&rsquo;s trash and restore
+  events contain neither <code>written_by</code> nor <code>creation_proof</code>.</li>
+<li><strong>Other file changes</strong>: <code>com.twake.drive.file.updated.v1</code>,
+  <code>com.twake.drive.file.copied.v1</code>, <code>com.twake.drive.file.moved.v1</code> and
+  <code>com.twake.drive.file.destroyed.v1</code>. For a move, the service compares
+  <code>from.drive_id</code> with <code>drive_id</code> to detect a change of drive.</li>
+<li><strong>Sharing</strong>: <code>com.twake.drive.sharing.member.added.v1</code>,
+  <code>com.twake.drive.sharing.member.updated.v1</code> and
+  <code>com.twake.drive.sharing.member.removed.v1</code> identify the sharing with
+  <code>sharing_id</code> and include an <code>owner</code> flag. The expected reply to a describe
+  command is <code>com.twake.drive.sharing.drive.state.v1</code> with <code>sharing_id</code>,
+  <code>members</code> and <code>at</code>.</li>
+<li><strong>Refusal</strong> (<code>com.twake.drive.pointer.refused.v1</code>). The service reads
+  <code>app</code>, <code>mime</code>, <code>reason</code> and a <code>command</code> object with <code>op</code>, <code>instance</code>,
+  <code>external_id</code>, <code>as_of</code> and optional <code>id</code>, <code>file_id</code> and <code>scope</code>. Only
+  <code>reason: "stale"</code> for its own app and MIME type triggers a delayed
+  reread of Docs. The service can then reconcile the document on that
+  instance rather than replay the old command. It limits repeats in
+  memory per replica.</li>
+</ul>
+<p>Silence is not success. These messages do not provide per-attempt results,
+an <code>expectedRev</code> check, durable pending operations or guaranteed recovery.
+See <a href="../adr/012-adr-external-document-pointers/">ADR 012</a> for the proposal.</p>
 <h3 id="handlers">Handlers<a class="headerlink" href="#handlers" title="Permanent link">&para;</a></h3>
 <p>Handlers implement a simple interface:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Handler</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
