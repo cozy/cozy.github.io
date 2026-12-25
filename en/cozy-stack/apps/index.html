@@ -6168,6 +6168,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pointers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pointers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#notifications" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8618,6 +8629,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pointers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pointers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#notifications" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9417,6 +9439,14 @@ filename for this file: <code>manifest.webapp</code>.</p>
 <td>a map of entrypoints for the app (see below for more details)</td>
 </tr>
 <tr>
+<td>pointers</td>
+<td>the pointer files whose documents the app owns (see below for more details)</td>
+</tr>
+<tr>
+<td>magic_folder</td>
+<td>the folder at the root of Drive where the stack puts the pointers of the app (see below for more details)</td>
+</tr>
+<tr>
 <td>mobile</td>
 <td>information about app&rsquo;s mobile version (see below for more details)</td>
 </tr>
@@ -9540,6 +9570,21 @@ service.</p>
 <span class="w">      </span><span class="nt">"conditions"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"flag"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"office.enabled"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="c1">// optional, conditions to display or not the entrypoint</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">]</span>
+</code></pre></div>
+<h3 id="pointers">Pointers<a class="headerlink" href="#pointers" title="Permanent link">&para;</a></h3>
+<p>A pointer is an empty Drive file that stands for a document stored by an app.
+The app lists the mime types of its pointers in <code>pointers</code>, each entry with a
+<code>mime</code>. When a side service asks for the personal pointer of a document
+(<code>drive.pointer.batch</code>, see <a href="../rabbitmq/">RabbitMQ</a>), the stack picks the one
+installed app that lists the mime type of the batch, and creates the pointer
+in its <code>magic_folder</code>: one folder name at the root of Drive, translatable in
+<code>locales</code>. The stack creates the folder on first use and keeps it by ID, so a
+rename or a move of the folder does not lose it.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"magic_folder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Docs"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"locales"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"fr"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"magic_folder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Documents"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"pointers"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"mime"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.twake.docs"</span><span class="w"> </span><span class="p">}]</span>
+<span class="p">}</span>
 </code></pre></div>
 <h3 id="notifications">Notifications<a class="headerlink" href="#notifications" title="Permanent link">&para;</a></h3>
 <p>For more information on how to declare notifications in the manifest, see the

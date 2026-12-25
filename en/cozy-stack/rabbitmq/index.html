@@ -8733,7 +8733,7 @@ The side service reads events and sends commands back to Stack.</p>
 <p>This describes <a href="../model/pointer/">Stack&rsquo;s pointer code</a> and the
 <a href="https://github.com/linagora/twake-docs-side-service/tree/508d2ce840ab63db8a043ca65b0553c9e912a2cd/src">Docs side service at 508d2ce</a>.
 <strong>Only trash and restore have both a Stack publisher and a service reader
-here.</strong> A queue name, a parser or a service binding does not mean that Stack
+here, and only the personal <code>ensure</code> has a Stack consumer.</strong> A queue name, a parser or a service binding does not mean that Stack
 handles the command or emits the corresponding event.</p>
 <h4 id="file-events-published-by-stack">File events published by Stack<a class="headerlink" href="#file-events-published-by-stack" title="Permanent link">&para;</a></h4>
 <p>Stack publishes CloudEvents on <code>activity</code>. The service binds its
@@ -8766,12 +8766,103 @@ check current state rather than treating timestamps as proof of order.</p>
 <h4 id="commands-sent-by-the-service">Commands sent by the service<a class="headerlink" href="#commands-sent-by-the-service" title="Permanent link">&para;</a></h4>
 <p>The service publishes plain JSON on <code>drive</code>. Stack defines the queue name
 <code>stack.drive.pointers</code> and both routing keys in
-<a href="../model/pointer/command.go">command.go</a>, but has no registered consumer
-for them here. A broker confirmation is not a result from Stack.</p>
+<a href="../model/pointer/command.go">command.go</a>. A broker confirmation is not a
+result from Stack.</p>
+<p>Stack consumes the queue only with <code>pointers.commands: true</code> in its
+configuration, and applies for now the personal commands of a document
+(<code>ensure</code>, <code>trash</code>, <code>restore</code> and <code>remove</code>, without <code>fileId</code>, <code>dirId</code>,
+<code>scope: "drive"</code>, <code>member</code>, <code>fallback</code> or <code>proof</code>), the personal <code>sync</code>,
+the drive commands and <code>drive.sharing.describe</code>.</p>
 <ul>
-<li><code>drive.pointer.batch</code>: <code>app</code>, <code>mime</code>, <code>folder</code> and <code>items</code>. Stack&rsquo;s parser
+<li>Stack finds the one ready webapp whose manifest lists the batch <code>mime</code> in
+  its <code>pointers</code> field. The pointer goes to the folder that the
+  <code>magic_folder</code> of this manifest names, checked again right before the
+  write. The batch <code>folder</code> is optional and never read.</li>
+<li><code>pointers.senders</code> names who may send: each side service by its RabbitMQ
+  user, with the <code>app</code> its batches carry and the mime types it may write.
+  The service sets that user as the AMQP <code>user-id</code> of each message, which
+  the broker checks against the user of the connection. A message without
+  it, from another user, or with another <code>app</code> or mime type goes to the
+  dead letter queue. Stack writes that <code>app</code> in the <code>cozyMetadata</code> of the
+  pointers, where the service recognizes its own writes (<code>written_by</code>).
+  Give each user write permission on the <code>drive</code> exchange for the routing
+  keys of the pointers only (topic permissions), and replay a dead letter
+  as the same user, since it keeps its <code>user-id</code>.</li>
+<li>Under a lock per instance, Stack looks for a file with the protected
+  <code>pointer</code> identity of the document in the personal space of the instance,
+  wherever the person moved it, in the trash when it comes from there, or in
+  no known place. A pointer of a shared drive, in the trash or not, is not
+  the personal one, and no personal command touches it, but a live pointer
+  in a drive the instance owns stands for it: no personal one is created
+  next to it. A file whose last
+  applied command is newer than the <code>asOf</code> of the command is left alone.</li>
+<li><code>ensure</code> creates the pointer when there is none, unless <code>onlyIfExists</code> or
+  <code>trashed: true</code>, with the <code>name</code> (suffixed when taken in the folder),
+  <code>role</code> and <code>asOf</code> of the command, under a file ID drawn from the
+  document, so two writers commit one file. Otherwise it gives back its
+  empty content to a pointer an interrupted creation left without storage,
+  renames the pointer (the
+  name follows the title in the app; a suffixed name of the same title
+  stays), writes its <code>role</code> and <code>asOf</code>, and puts it in or out of the trash
+  as <code>trashed</code> says, unless a person did it in Drive after <code>asOf</code>. A
+  pointer whose restore folder is in a shared drive now is restored to the
+  <code>magic_folder</code>, never into the drive.</li>
+<li><code>trash</code> and <code>restore</code> move the pointer to the trash and back, and write
+  their <code>asOf</code> even when it is already there. <code>remove</code> destroys every empty
+  personal pointer of the document, the trash included; a pointer given a
+  content keeps it and only loses its identity.</li>
+<li>The same command delivered again writes nothing.</li>
+<li>A <code>remove</code> leaves a tombstone with its <code>asOf</code>: an <code>ensure</code> read before it
+  and delivered after it creates nothing.</li>
+<li><code>sync</code> ensures each <code>wanted</code> pointer, removes a second file of the same
+  document (the one out of the trash, then the first made, stays) and every
+  personal pointer not wanted. It leaves a pointer a person changed since
+  <code>asOf</code>, or that a newer command wrote, and a pointer in no known place.
+  An empty <code>wanted</code> is a person without any document: all their personal
+  pointers go. When no step failed for a reason that
+  may pass, it records its <code>asOf</code> as the mark of the instance and mime type
+  and drops the older tombstones, in <code>io.cozy.pointers.syncs</code>, which only
+  Stack reads and writes. Any personal command read before the mark changes
+  nothing.</li>
+<li>With <code>scope: "drive"</code>, an <code>ensure</code> with <code>onlyIfExists</code> (a rename or a
+  role), a <code>trash</code>, a <code>restore</code> or a <code>remove</code> applies to every pointer of
+  the document in the shared drives the instance owns; a <code>restore</code> to those
+  in the trash that went there from such a drive, and a <code>remove</code> to those
+  too. Where a trashed file went to the trash from is the trace the stack
+  writes in its <code>trashed_from</code> (or the one of the folder trashed with it)
+  when it puts it there: <code>personal</code>, or <code>drive:</code> and the drives that held
+  it. A file trashed without that trace (before it existed, or by a
+  synchronized sharing) is in no known place, and no command touches it.
+  A drive <code>restore</code> older than the trash of the folder of the pointer
+  changes nothing. The root of a single-file drive is a drive pointer;
+  trashing it revokes the drive, which is accepted. A drive pointer is
+  placed by a person: the stack never creates one from a drive command.
+  The sync mark does not apply to them.</li>
+<li><code>drive.sharing.describe</code> from a sender publishes
+  <code>com.twake.drive.sharing.drive.state.v1</code> on <code>activity</code> for a shared drive
+  the instance owns that holds a pointer of a mime type of that sender:
+  <code>sharing_id</code>, <code>instance</code>, <code>name</code>, <code>file_ids</code>, <code>members</code> (<code>member</code>,
+  <code>read_only</code>, <code>status</code>, and <code>email</code> for the owner and the ready members
+  only) and <code>at</code>, taken before the read. Another instance, a blocked one, an
+  unknown sharing, a drive the instance does not own or without a pointer of
+  the sender goes to the dead letters, and publishes nothing.</li>
+<li>
+<p>A batch with another command or form goes to the dead letter queue
+  before any write. So does a batch with an unknown instance, a mime type
+  that no installed webapp (or more than one) declares, or a manifest
+  without a valid <code>magic_folder</code>, once its other items are applied:
+  replaying it does not create them twice. Any other failure sends the
+  batch back to the queue after 1, 2, 4, 8 then 16 s: with a delivery limit
+  of 5, an outage of about half a minute dead-letters it. A dead letter holds
+  the titles of the documents, and Stack logs no title: bound the dead letter
+  queue with a broker policy (<code>message-ttl</code>, <code>max-length</code>), as the queue
+  settings of Stack carry no arguments.</p>
+</li>
+<li>
+<p><code>drive.pointer.batch</code>: <code>app</code>, <code>mime</code>, <code>folder</code> and <code>items</code>. Stack&rsquo;s parser
   accepts 1 to 200 items. Each item names an <code>instance</code>, an operation
-  (<code>op</code>) and <code>asOf</code>, when the service read the state it is sending.</li>
+  (<code>op</code>) and <code>asOf</code>, when the service read the state it is sending.</p>
+</li>
 <li><code>ensure</code>, <code>remove</code>, <code>trash</code> and <code>restore</code> name an <code>externalId</code>. A
     <code>fileId</code> targets a particular file. Without one, <code>scope: "drive"</code>
     selects shared drives owned by the instance. An <code>ensure</code> can carry
