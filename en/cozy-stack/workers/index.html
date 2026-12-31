@@ -9359,7 +9359,7 @@ asynchronously. The behavior is not the same for all the VFS:</p>
 the trash for too long. The threshold for deletion is configurable per context
 in the config file, via the <code>fs.auto_clean_trashed_after</code> parameter.</p>
 <h2 id="share-workers">share workers<a class="headerlink" href="#share-workers" title="Permanent link">&para;</a></h2>
-<p>The stack have 7 workers to power the sharings (internal usage only):</p>
+<p>The stack have 8 workers to power the sharings (internal usage only):</p>
 <ol>
 <li><code>share-group</code>, to add/remove members to a sharing</li>
 <li><code>share-track</code>, to update the <code>io.cozy.shared</code> database</li>
@@ -9368,6 +9368,8 @@ in the config file, via the <code>fs.auto_clean_trashed_after</code> parameter.<
 <li><code>share-autoaccept</code>, to automatically accept a sharing for trusted members</li>
 <li><code>share-collected-contacts</code>, to publish the contacts created by a sharing</li>
 <li><code>share-members</code>, to send the member list to the recipients</li>
+<li><code>share-batch-accept</code>, to invite and accept the members of a drive who are on
+   the stack of its owner and trust it, without HTTP (ADR 014)</li>
 </ol>
 <h3 id="share-group">Share-group<a class="headerlink" href="#share-group" title="Permanent link">&para;</a></h3>
 <p>When a contact is added to or removed from a group, the change should be

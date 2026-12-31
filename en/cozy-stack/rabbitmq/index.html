@@ -6965,6 +6965,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#member-events-published-by-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Member events published by Stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#commands-sent-by-the-service" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7002,6 +7013,17 @@
   
     <nav class="md-nav" aria-label="Handlers">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#email-of-a-member" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Email of a member
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#organization-drives" class="md-nav__link">
@@ -8271,6 +8293,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#member-events-published-by-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Member events published by Stack
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#commands-sent-by-the-service" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8308,6 +8341,17 @@
   
     <nav class="md-nav" aria-label="Handlers">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#email-of-a-member" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Email of a member
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#organization-drives" class="md-nav__link">
@@ -8529,6 +8573,17 @@
 <span class="w">          </span><span class="nt">delivery_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
 <span class="w">          </span><span class="nt">bindings</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">domain.user.deleted</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack.b2b.member.updated</span>
+<span class="w">          </span><span class="nt">declare</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">declare_dlx</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">declare_dlq</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">dlx_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack.b2b.dlx</span>
+<span class="w">          </span><span class="nt">dlq_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack.dead.letter.b2b.member.updated</span>
+<span class="w">          </span><span class="nt">dl_routing_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">b2b.member.updated.dead</span>
+<span class="w">          </span><span class="nt">prefetch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">          </span><span class="nt">delivery_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">          </span><span class="nt">bindings</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">b2b.member.updated</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack.b2b.group.lifecycle</span>
 <span class="w">          </span><span class="nt">declare</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">          </span><span class="nt">declare_dlx</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
@@ -8732,14 +8787,21 @@ what happened to the <strong>file</strong>. Docs decides who can access the <str
 The side service reads events and sends commands back to Stack.</p>
 <p>This describes <a href="../model/pointer/">Stack&rsquo;s pointer code</a> and the
 <a href="https://github.com/linagora/twake-docs-side-service/tree/508d2ce840ab63db8a043ca65b0553c9e912a2cd/src">Docs side service at 508d2ce</a>.
-<strong>Only trash and restore have both a Stack publisher and a service reader
-here, and only the personal <code>ensure</code> has a Stack consumer.</strong> A queue name, a parser or a service binding does not mean that Stack
+<strong>Only trash, restore, rename, the creation asked from Drive and the members
+of a drive have both a Stack publisher and a service reader here.</strong> A queue name, a parser or a service binding does not mean that Stack
 handles the command or emits the corresponding event.</p>
 <h4 id="file-events-published-by-stack">File events published by Stack<a class="headerlink" href="#file-events-published-by-stack" title="Permanent link">&para;</a></h4>
 <p>Stack publishes CloudEvents on <code>activity</code>. The service binds its
 <code>twake-docs-side-service</code> queue to the event types and checks the exchange
-and routing key. For these two events the routing key and <code>type</code> are
-<code>com.twake.drive.file.trashed.v1</code> or <code>com.twake.drive.file.restored.v1</code>.</p>
+and routing key. For these events the routing key and <code>type</code> are
+<code>com.twake.drive.file.trashed.v1</code>, <code>com.twake.drive.file.restored.v1</code> or,
+for a pointer a person renamed within its folder when the stack setting
+<code>pointers.rename_events</code> is on (off by default),
+<code>com.twake.drive.file.updated.v1</code>, whose <code>from</code> gives the <code>id</code>, <code>instance</code>
+and <code>name</code> of the file before. The service takes the new name as the title
+of the document, or sends the title back to the file with an <code>ensure</code> that
+names its <code>fileId</code>. Stack renames a pointer for a command out of any
+request, so that rename publishes nothing.</p>
 <p>The envelope has <code>specversion: "1.0"</code>, <code>source: "twake://drive"</code>, an event
 <code>id</code>, <code>type</code>, <code>time</code>, optional <code>twakeorg</code> and <code>data</code>:</p>
 <ul>
@@ -8757,10 +8819,43 @@ and routing key. For these two events the routing key and <code>type</code> are
   member. Both objects can include <code>email</code>. The service does not attribute
   link, other or unattributed actions to the owner.</li>
 </ul>
+<p><code>com.twake.drive.file.created.v1</code> is published for a pointer Stack created
+from an <code>ensure</code> with <code>dirId</code> and <code>proof</code>, and for no other creation. It has
+no <code>by</code>: Stack wrote for the service. It carries <code>written_by</code> (the <code>app</code> of
+the sender), <code>creation_proof</code> (the <code>proof</code> of the command, as it came) and,
+in a shared drive, <code>drive_id</code> and <code>drive_name</code> (of the closest drive, for
+nested drives). Its ID is drawn from the file. Stack writes a pending
+record, which only it reads, before the pointer, and drops it once the event
+is sent: a redelivery that finds the pointer publishes the event again,
+under the same ID, while it is pending. The service gives the proof back to
+Docs, which checks it. Stack does not keep the proof on the file; it stays
+in the pending record and in the message of the <code>pointer-events</code> job, in
+the <code>io.cozy.jobs</code> document of the instance, which a client with a
+permission on that doctype can read; alone, it gives nothing without the
+credentials of the side service at Docs.</p>
+<h4 id="member-events-published-by-stack">Member events published by Stack<a class="headerlink" href="#member-events-published-by-stack" title="Permanent link">&para;</a></h4>
+<p>With <code>pointers.member_events: true</code> (off by default), the owner of a shared
+drive that holds a pointer of a mime type of a configured sender publishes <code>com.twake.drive.sharing.member.added.v1</code> when
+a member accepts, <code>.updated.v1</code> when she gets or loses the read-only flag,
+and <code>.removed.v1</code> when she is revoked or leaves, also when the drive is
+being removed.
+Only a member who has accepted is published: an invitation, and its
+revocation, are not. <code>time</code> is when the change is saved; <code>data</code> has
+<code>sharing_id</code>, <code>instance</code> (the owner), <code>owner: true</code>, <code>drive: true</code>,
+<code>member</code> (the URL of her instance), <code>email</code>, <code>read_only</code> and <code>status</code>. The
+request reads whether the drive holds such a pointer once per operation,
+before a revocation deletes the drive, and the <code>pointer-events</code> job
+publishes what was pushed. The service gives the members of the drive the
+documents of the drive. The logs name the drive only.</p>
 <p>The publisher selects the instance context&rsquo;s RabbitMQ node, falling back
 to <code>default</code> if no exact match exists. Restrict who can publish and consume
 on the broker: neither <code>source</code> nor <code>twakeorg</code> authenticates a sender.
-Retries reuse the event ID but can reorder events. <code>time</code> uses the file&rsquo;s
+A publish that fails retries after 10, 20, 40 and 80 s, in memory. From the
+first failure, an <code>@in</code> trigger, which survives a restart, holds a later
+retry: after 5 minutes, then twice longer each time up to 15 minutes, for 24
+hours from the first failure, then the event is given up and logged. A try
+that sends the event deletes the trigger. No queue bound to the event, or no
+RabbitMQ for the context, stops the retries at once. Retries reuse the event ID but can reorder events. <code>time</code> uses the file&rsquo;s
 write time or, if missing, the capture time. Clocks can differ across nodes;
 check current state rather than treating timestamps as proof of order.</p>
 <h4 id="commands-sent-by-the-service">Commands sent by the service<a class="headerlink" href="#commands-sent-by-the-service" title="Permanent link">&para;</a></h4>
@@ -8772,7 +8867,12 @@ result from Stack.</p>
 configuration, and applies for now the personal commands of a document
 (<code>ensure</code>, <code>trash</code>, <code>restore</code> and <code>remove</code>, without <code>fileId</code>, <code>dirId</code>,
 <code>scope: "drive"</code>, <code>member</code>, <code>fallback</code> or <code>proof</code>), the personal <code>sync</code>,
-the drive commands and <code>drive.sharing.describe</code>.</p>
+the drive commands, the creations asked from Drive (an <code>ensure</code> with
+<code>dirId</code> and <code>proof</code>), the <code>ensure</code> of one file (<code>fileId</code> with
+<code>onlyIfExists</code>, without <code>trashed</code> or <code>scope</code>: a name and a role for the
+file, personal or in a drive the instance owns, refused when the file holds
+another document or is a copy waiting for its own) and
+<code>drive.sharing.describe</code>.</p>
 <ul>
 <li>Stack finds the one ready webapp whose manifest lists the batch <code>mime</code> in
   its <code>pointers</code> field. The pointer goes to the folder that the
@@ -8838,6 +8938,23 @@ the drive commands and <code>drive.sharing.describe</code>.</p>
   trashing it revokes the drive, which is accepted. A drive pointer is
   placed by a person: the stack never creates one from a drive command.
   The sync mark does not apply to them.</li>
+<li>An <code>ensure</code> with <code>dirId</code> and <code>proof</code> is a document a person created from
+  that folder of Drive. Stack creates the pointer in the folder, when it is
+  out of the trash and in the personal space of the instance or in a shared
+  drive it owns, and publishes <code>com.twake.drive.file.created.v1</code>. With a
+  <code>member</code> (the host of the instance of the person), the folder must be in
+  a drive the member writes to (ready, not read-only). A folder that is
+  gone, or a drive that refuses the member, sends the pointer to the
+  <code>magic_folder</code> of the app on the <code>fallback</code> instance; without a
+  <code>fallback</code>, a folder that is gone sends it to the <code>magic_folder</code> of the
+  app on the instance when no <code>member</code> is named, and the item goes to the
+  dead letters otherwise (the folder of the app of the owner is not the
+  member&rsquo;s), as for a refused member. A personal folder shared by a
+  sharing or a link counts as gone. A
+  pointer this command wrote before, in the drive, the personal space or
+  on the fallback instance, is not written again, whatever the rights are
+  now. A personal pointer is not created by a command read before the last
+  sync of its instance.</li>
 <li><code>drive.sharing.describe</code> from a sender publishes
   <code>com.twake.drive.sharing.drive.state.v1</code> on <code>activity</code> for a shared drive
   the instance owns that holds a pointer of a mime type of that sender:
@@ -8845,9 +8962,14 @@ the drive commands and <code>drive.sharing.describe</code>.</p>
   <code>read_only</code>, <code>status</code>, and <code>email</code> for the owner and the ready members
   only) and <code>at</code>, taken before the read. Another instance, a blocked one, an
   unknown sharing, a drive the instance does not own or without a pointer of
-  the sender goes to the dead letters, and publishes nothing.</li>
-<li>
-<p>A batch with another command or form goes to the dead letter queue
+  the sender goes to the dead letters, and publishes nothing.
+  The member list is always complete. Only entries included in the event
+  count toward the owner&rsquo;s <code>max_members_per_sharing</code> (default 90). Set
+  overrides as a decimal in the owner&rsquo;s context, e.g. <code>max_members_per_sharing: 100.0</code>.
+  If the limit is nonpositive or the list would exceed it, Stack sends the
+  request to the dead-letter queue without publishing a state. Send the
+  request again after correcting the limit or membership.</li>
+<li>A batch with another command or form goes to the dead letter queue
   before any write. So does a batch with an unknown instance, a mime type
   that no installed webapp (or more than one) declares, or a manifest
   without a valid <code>magic_folder</code>, once its other items are applied:
@@ -8856,7 +8978,17 @@ the drive commands and <code>drive.sharing.describe</code>.</p>
   of 5, an outage of about half a minute dead-letters it. A dead letter holds
   the titles of the documents, and Stack logs no title: bound the dead letter
   queue with a broker policy (<code>message-ttl</code>, <code>max-length</code>), as the queue
-  settings of Stack carry no arguments.</p>
+  settings of Stack carry no arguments.</li>
+<li>
+<p>Stack applies up to <code>pointers.workers</code> instances of a batch at once (1 by
+  default), and the items of one instance one by one, in the order of the
+  batch. When an instance cannot be read, other than unknown, Stack cannot
+  tell which items name the same instance: it applies the whole batch one item
+  at a time, in order. In a load test with 8 workers, a document shared with
+  100 people got its 100 pointers in 7.5 s instead of 16.8 s, and CouchDB
+  used about 70 % more memory (850 MB to 1440 MB): raise it with CouchDB
+  sized for that. Stack reads it when its RabbitMQ service starts, so a
+  change needs a restart.</p>
 </li>
 <li>
 <p><code>drive.pointer.batch</code>: <code>app</code>, <code>mime</code>, <code>folder</code> and <code>items</code>. Stack&rsquo;s parser
@@ -8877,24 +9009,10 @@ the drive commands and <code>drive.sharing.describe</code>.</p>
 <h4 id="events-the-service-reads-but-stack-does-not-publish-here">Events the service reads but Stack does not publish here<a class="headerlink" href="#events-the-service-reads-but-stack-does-not-publish-here" title="Permanent link">&para;</a></h4>
 <p>These are also bindings on <code>activity</code>. The fields below are in <code>data</code>.</p>
 <ul>
-<li><strong>Creation echo</strong> (<code>com.twake.drive.file.created.v1</code>). The service
-  recognizes its own write when <code>written_by</code> matches its configured app
-  and <code>by</code> is absent or empty. Setting <code>by: "other"</code> does not work.
-  For an <code>ensure</code> with <code>dirId</code> and <code>proof</code>, the service expects that proof
-  as <code>creation_proof</code> only on the resulting creation. It passes the proof
-  and, if present, the drive identified by <code>drive_id</code> to Docs for validation.
-  Without the proof it ignores its own creation. Stack&rsquo;s trash and restore
-  events contain neither <code>written_by</code> nor <code>creation_proof</code>.</li>
-<li><strong>Other file changes</strong>: <code>com.twake.drive.file.updated.v1</code>,
-  <code>com.twake.drive.file.copied.v1</code>, <code>com.twake.drive.file.moved.v1</code> and
+<li><strong>Other file changes</strong>: <code>com.twake.drive.file.copied.v1</code>,
+  <code>com.twake.drive.file.moved.v1</code> and
   <code>com.twake.drive.file.destroyed.v1</code>. For a move, the service compares
   <code>from.drive_id</code> with <code>drive_id</code> to detect a change of drive.</li>
-<li><strong>Sharing</strong>: <code>com.twake.drive.sharing.member.added.v1</code>,
-  <code>com.twake.drive.sharing.member.updated.v1</code> and
-  <code>com.twake.drive.sharing.member.removed.v1</code> identify the sharing with
-  <code>sharing_id</code> and include an <code>owner</code> flag. The expected reply to a describe
-  command is <code>com.twake.drive.sharing.drive.state.v1</code> with <code>sharing_id</code>,
-  <code>members</code> and <code>at</code>.</li>
 <li><strong>Refusal</strong> (<code>com.twake.drive.pointer.refused.v1</code>). The service reads
   <code>app</code>, <code>mime</code>, <code>reason</code> and a <code>command</code> object with <code>op</code>, <code>instance</code>,
   <code>external_id</code>, <code>as_of</code> and optional <code>id</code>, <code>file_id</code> and <code>scope</code>. Only
@@ -8924,6 +9042,7 @@ queue at once.</p>
 <li><code>user.created</code> → validates and processes user creation events. Writes organization contacts only on the org instance and copies no directory to new members when <code>centralized_org_directory</code> is set.</li>
 <li><code>user.phone.updated</code> → updates the phone number stored in user settings.</li>
 <li><code>domain.user.deleted</code> on the <code>b2b</code> exchange → removes externally managed organization contacts, except feed-owned contacts while <code>common_contacts</code> is enabled.</li>
+<li><code>b2b.member.updated</code> on the <code>b2b</code> exchange → changes the email of the instance of a member when the directory changes her mail, see below.</li>
 <li><code>banner.materialize</code> and <code>banner.clear</code> on the <code>platform</code> exchange → materializes or clears a platform banner, see <a href="../banners/">Banners</a>.</li>
 <li>every message of the <code>twake:contacts:common</code> fanout exchange → writes a contact, see below.</li>
 <li><code>drive.org_drive.ensure</code> on the <code>drive</code> exchange → creates or updates a shared drive on an organization instance, see below.</li>
@@ -9079,6 +9198,59 @@ that already exists locally is not backfilled.</p>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
+<h4 id="email-of-a-member">Email of a member<a class="headerlink" href="#email-of-a-member" title="Permanent link">&para;</a></h4>
+<p>The directory publishes <code>b2b.member.updated</code> on the <code>b2b</code> exchange when a
+member changes, and sets <code>previousEmail</code> when her mail changes:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"uuid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"new@example.com"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"previousEmail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"old@example.com"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"workspaceUrl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://alice.example.com"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-30T10:00:00.000Z"</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>A message without <code>previousEmail</code>, without <code>email</code>, or with the same
+  address in both (case ignored) is acknowledged with no effect, before any
+  instance is looked for: an ordinary update of a member never waits. So is
+  a new email without <code>workspaceUrl</code>, which the directory leaves out until
+  the instance of the member is provisioned, with a log line.</li>
+<li>The instance is the host of <code>workspaceUrl</code>. When it is not on this stack,
+  the message goes back to the queue, until its delivery limit, with the
+  wait below: an instance that will never exist holds the queue about
+  fifteen seconds. An
+  organization instance keeps no email: the message is acknowledged with no
+  effect.</li>
+<li>The instance keeps the <code>timestamp</code> of the change it last applied, saved
+  with its email. An older change is dropped, so two changes received out
+  of order end on the last one. <code>previousEmail</code> is not compared with the
+  email of the instance: the order comes from the dates alone.</li>
+<li>The settings keep the email with its case, the instance email is
+  lowercased.</li>
+<li>The new email goes to the cloudery, as a change made in the settings.
+  A failure there is logged and does not stop the change.</li>
+<li>An email held by another instance is not written: the message goes back
+  to the queue, as that instance may be changing its own, and the log names
+  both domains.</li>
+<li>A message that fails for a reason that may pass goes back to the queue
+  after 1, 2, 4, 8 then 16 s, after its delivery count: with a delivery
+  limit of 5, an email released about half a minute later is still given.
+  The other messages of the queue wait meanwhile. Two members who swap
+  their emails stay dead letters: each waits for the other, and the change
+  is made by hand from the dead letter queue.</li>
+<li>A <code>timestamp</code> that does not read, or more than 5 minutes ahead of the
+  clock of the stack, is malformed and goes to the dead letter queue.
+  Saved, a date far ahead would drop every later change.</li>
+<li><code>user.created</code> sets the email too, from <code>internalEmail</code>. Its <code>timestamp</code>
+  (epoch milliseconds) goes through the same check: a <code>user.created</code> not
+  newer than the change the instance holds, or without a date, leaves the
+  email as it is. A <code>timestamp</code> more than 5 minutes ahead counts as no
+  date. The saved date never goes back.</li>
+<li>An admin change through <code>PATCH /instances/:domain</code> has no date of the
+  directory. A directory message older than it, and newer than the last
+  change of the directory, still applies: the directory gives the email of
+  its members.</li>
+</ul>
 <h4 id="organization-drives">Organization drives<a class="headerlink" href="#organization-drives" title="Permanent link">&para;</a></h4>
 <p>Another app keeps a shared drive on an organization instance in sync with one
 of its objects by sending <code>drive.org_drive.ensure</code> on the <code>drive</code> exchange

@@ -7967,7 +7967,7 @@
 <td><code>renamed</code></td>
 <td>a pointer file gets a new name in the same folder without changing type</td>
 <td>pointer file</td>
-<td>the shared-drive metadata route</td>
+<td><code>PATCH /files</code> and the shared-drive metadata route, with <code>pointers.rename_events</code></td>
 </tr>
 <tr>
 <td><code>trashed</code></td>
@@ -7998,7 +7998,7 @@
 <ul>
 <li>The words are those used by the other features: <code>opened</code> and <code>downloaded</code> in <code>model/publiclink</code>, <code>created</code> and <code>updated</code> in <code>model/driveactivity</code>.</li>
 <li>Ordinary renames, moves inside a drive, permanent deletions and other metadata changes give no event. A folder gives one event, not one per file it holds.</li>
-<li>The pointer consumer maps <code>renamed</code> to <code>com.twake.drive.file.updated.v1</code> on <code>activity</code> for established Docs pointers only. Recording a rename requires <code>drive.pointer_rename_events.enabled</code> to be true in the instance flags, off by default. Without it, the route does not look up the pointer’s scope. The pointer must belong to the requested drive. A request forwarded with only the drive credential, or with a different original person than the member of that credential, gives <code>by: other</code> and no named author.</li>
+<li><code>renamed</code> is told for a pointer renamed within its folder, by <code>PATCH /files</code> and by the routes of a shared drive, when the stack setting <code>pointers.rename_events</code> is on (off by default), and the event keeps the item as it was before. The pointer consumer maps it to <code>com.twake.drive.file.updated.v1</code> on <code>activity</code>, with <code>from.name</code>, for a file that holds the identity of a document, not for a copy waiting for its own. On the routes of a drive, the pointer must belong to the requested drive. A request forwarded with only the drive credential, or with a different original person than the member of that credential, gives <code>by: other</code> and no named author.</li>
 <li>This version has <code>created</code>, <code>updated</code>, <code>renamed</code>, <code>trashed</code> and <code>restored</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
 </ul>
 <h2 id="where-the-events-come-from">Where the events come from<a class="headerlink" href="#where-the-events-come-from" title="Permanent link">&para;</a></h2>
@@ -8114,11 +8114,11 @@
 </tr>
 <tr>
 <td><code>PATCH /files/:file-id</code>, <code>PATCH /files/</code>, <code>PATCH /files/metadata</code></td>
-<td><code>trashed</code> with <code>move_to_trash</code>, else none: a rename, a move or another metadata</td>
+<td><code>trashed</code> with <code>move_to_trash</code>; <code>renamed</code> for a pointer renamed within its folder, with <code>pointers.rename_events</code> (<code>middlewares.RecordRename</code>); else none: a move or another metadata</td>
 </tr>
 <tr>
 <td><code>PATCH /sharings/drives/:id/:file-id</code></td>
-<td><code>renamed</code> for an established Docs pointer within the requested drive that changes name without moving or changing type, only with the instance flag. A member trashes with <code>DELETE</code></td>
+<td><code>renamed</code> for a pointer within the requested drive that changes name without moving or changing type, with <code>pointers.rename_events</code>. A member trashes with <code>DELETE</code></td>
 </tr>
 <tr>
 <td><code>DELETE /files/:file-id</code>, and the same on a shared drive</td>
@@ -8214,11 +8214,11 @@
 </tr>
 <tr>
 <td>Pointer events (<a href="../012-adr-external-document-pointers/">ADR 012</a>)</td>
-<td><code>trashed</code>, <code>restored</code> on a pointer file; <code>renamed</code> on an eligible Docs pointer</td>
+<td><code>trashed</code>, <code>restored</code> on a pointer file; <code>renamed</code> on a pointer that holds the identity of a document</td>
 <td>other files and other renames</td>
 <td>none: one job per event</td>
 <td>one CloudEvent per event on the <code>activity</code> exchange, read by the side services of Docs and Grist</td>
-<td>a pointer file, which only the stack writes; for <code>renamed</code>, also the <code>drive.pointer_rename_events.enabled</code> instance flag</td>
+<td>a pointer file, which only the stack writes; for <code>renamed</code>, also <code>pointers.rename_events</code></td>
 <td><code>model/pointer/events.go</code></td>
 </tr>
 </tbody>

@@ -7917,7 +7917,7 @@
 
 <h1 id="adr-batch-same-stack-drive-auto-accepts-on-the-owner">ADR: Batch same-stack drive auto-accepts on the owner<a class="headerlink" href="#adr-batch-same-stack-drive-auto-accepts-on-the-owner" title="Permanent link">&para;</a></h1>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
-<p>Proposed</p>
+<p>Accepted</p>
 <h2 id="date">Date<a class="headerlink" href="#date" title="Permanent link">&para;</a></h2>
 <p>2026-12-04</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -7926,7 +7926,7 @@
 <li>The owner starts one goroutine per new member, with no limit (<a href="../../model/sharing/invitation.go">invitation</a>).</li>
 <li>Each member who trusts the owner queues an auto-accept job (<a href="../../model/sharing/autoaccept_job.go">auto-accept job</a>).</li>
 <li>The job sends the answer to the owner over HTTP, even when both instances run on the same stack (<a href="../../model/sharing/oauth.go">answer</a>).</li>
-<li>The owner saves each answer in the sharing document. The answers can all start from the same revision, and <code>ProcessAnswer</code> retries a conflict only once.</li>
+<li>The owner saves each answer in the sharing document. The answers can all start from the same revision, and <code>ProcessAnswer</code> retries a conflict only once (since <a href="https://github.com/linagora/cozy-stack/pull/5767">PR #5767</a>, the owner saves the answers one at a time, under a lock per sharing).</li>
 <li>Each saved answer starts <code>Setup</code>, which takes the sharing lock and sends the member list to all the other members (<a href="../../model/sharing/setup.go">setup</a>).</li>
 </ol>
 <p>For a group of 100 members, that is 100 answers competing for one document, and up to 100 rounds of almost the same member list, each sent to all the other members.</p>
@@ -7962,9 +7962,9 @@
 <h3 id="pending-members">Pending members<a class="headerlink" href="#pending-members" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The owner marks each member that the batch handles, in the member&rsquo;s credentials on the owner, which are never sent to the recipients.</li>
-<li>The write that adds a local member with a known Cozy URL who trusts the owner sets the mark. A Cozy URL found later, when the member types it on the invitation page (<code>registerCozyURL</code>), never sets it, so a drive shared interactively is never accepted by the batch.</li>
+<li><code>SendInvitations</code> marks, in one write, the local members with a known Cozy URL who trust the owner, before it sends the other invitations. A Cozy URL found later, when the member types it on the invitation page (<code>registerCozyURL</code>), never goes through it and clears a mark set before, so a drive shared interactively is never accepted by the batch.</li>
 <li><code>SendInvitations</code> skips the marked members. Its callers run it again to repair failed invitations, and these repairs must not send the marked members an HTTP invitation while the batch works on them.</li>
-<li>A run handles the marked members only. A member loses its mark once both sides are saved, or when it falls back to the ordinary invitation (see Recovery). The owner step alone does not clear it.</li>
+<li>A run handles the marked members only. A member loses its mark once both sides are saved, or when it falls back to the ordinary invitation or to its auto-accept job (see Recovery).</li>
 </ul>
 <h3 id="checks-for-each-local-member">Checks for each local member<a class="headerlink" href="#checks-for-each-local-member" title="Permanent link">&para;</a></h3>
 <p>Calling the code directly skips the routes of the recipient, so the batch does their checks itself:</p>
@@ -7978,24 +7978,26 @@
 <h3 id="code-changes">Code changes<a class="headerlink" href="#code-changes" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Invitation.</strong> The HTTP sender and the batch build the member&rsquo;s invitation with the same code. It holds that member&rsquo;s drive token and state, and shows instance URLs only for the owner and that member. The batch then creates the request and the usual drive shortcut on the recipient. The resets that <code>PutSharing</code> does before <code>CreateRequest</code> (<code>Reference</code>, <code>ShortcutID</code>, <code>MovedFrom</code>) move into <code>CreateRequest</code>, so both callers get them. Before its first member, the batch writes the drive tokens of all its members in one write, as <code>SendInvitations</code> does (<code>createInteractCodes</code>): written one by one, they wait for the lock of the share-interact permission, and in the fanout load run of 2026-12-17, 86 of 256 members gave up waiting.</li>
-<li><strong>Answer.</strong> <code>sendAnswer</code> is split around its HTTP call: prepare the answer on the recipient, then save the returned credentials on the recipient. <code>ProcessAnswer</code> stays the owner step, and its caller starts <code>Setup</code>. The HTTP handler and the batch use the same owner step, so its checks stay: the invitation state, the credentials, and for a repeated answer the proof that it comes from the invited instance (<code>checkIssuedByMember</code>). This proof stays an HTTP token refresh. In the batch it runs only when a crashed batch is retried, and it is the one HTTP call left in the answer.</li>
+<li><strong>Answer.</strong> <code>sendAnswer</code> is split around its HTTP call: prepare the answer on the recipient, then save the returned credentials on the recipient. The owner step is <code>processAnswer</code>: <code>ProcessAnswer</code> calls it then starts <code>Setup</code>, and the batch calls it alone. The HTTP handler and the batch use the same owner step, so its checks stay: the invitation state, the credentials, and for a repeated answer the proof that it comes from the invited instance (<code>checkIssuedByMember</code>). This proof stays an HTTP token refresh. In the batch it runs only when a crashed batch is retried, and it is the one HTTP call left in the answer.</li>
 <li><strong>One batch per sharing.</strong> The batch takes a <code>LongOperation</code> lock with its own key, <code>sharings/&lt;id&gt;/batch</code>. It does not take <code>sharings/&lt;id&gt;</code>: <code>Setup</code> and the org-groups job take that lock, and they would wait for the whole batch. Batches of other sharings run in parallel. A batch starts after the caller that added the members releases its own lock.</li>
 <li><strong>The batch lock is best effort.</strong> If its lease cannot be extended, the holder is not told and a second run can start. So each member step must be safe when two runs overlap: this is what the revision check on the owner and the acceptance lock on the recipient are for. With Redis, a run that finds the lock taken waits up to 20 seconds before it gives up. Without Redis, the in-memory lock waits with no limit: the second run starts once the first one ends, and handles only the members still marked.</li>
 <li><strong>Conflicts.</strong> Each answer is saved on the current revision of the owner&rsquo;s sharing. On a conflict, the batch reloads the sharing and checks the member again. It keeps an answer that the user or another stack already gave, and skips a member whose invitation was revoked or replaced.</li>
 <li><strong>Member list.</strong> Batched answers do not ask for a member-list round one by one. When the batch ends, it asks for one round, as every member change does in <a href="https://github.com/linagora/cozy-stack/pull/5145">ADR 018</a>. The round runs in its own job after a short window, outside the batch lock, and reads the current sharing. It goes over HTTP for local members too: one request per member and per round, and the checks of the route stay in one place. Answers given by hand or by another stack ask for their round in the same way. ADR 018 also makes sure that an older list arriving last is ignored.</li>
-<li><strong>Worker.</strong> The batch is a new reserved share worker, so an app cannot start it. Its message holds only the sharing ID. It checks its context between members. Its timeout is set from the time per member measured in the first load run.</li>
+<li><strong>Worker.</strong> The batch is a new reserved share worker, so an app cannot start it. Its message holds only the sharing ID. It checks its context between members. Its timeout is five minutes, to be set again from the time per member measured in the first load run.</li>
 </ol>
 <h3 id="recovery">Recovery<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The owner write that adds the invitations also sets the marks. An <code>@in</code> trigger for the batch is scheduled before this write, so a crash right after the write still starts the batch.</li>
-<li>A job starts the batch. A job alone does not survive a crash: the Redis broker removes it from the queue when a worker takes it (<a href="../../model/job/redis_broker.go">broker</a>). So each run first checks that a member is marked, then schedules the next <code>@in</code> trigger, then works. The trigger deletes itself when it fires, so there is nothing to remove. <code>debounceGroupPropagation</code> shows how to avoid stacking these triggers (<a href="../../model/orgdirectory/propagation.go">propagation</a>).</li>
-<li>Known gap: a crash after a worker took the job and before the run scheduled the next trigger leaves the members marked until the next member change on this sharing. The same happens when the worker drops the job because the owner is blocked for unsigned terms (<a href="../../model/job/worker.go">worker</a>). If it shows up, add a periodic sweep of the sharings with marked members.</li>
+<li>A recovery <code>@in</code> trigger, after the run timeout, is scheduled before the write that sets the marks, and the start trigger once they are saved: a crash right after this write, or a write slower than the start delay, still gets a run. A crash between the write that adds the members and <code>SendInvitations</code> leaves them not invited until a repair call of <code>SendInvitations</code>, as without the batch.</li>
+<li>A job starts the batch. A job alone does not survive a crash: the Redis broker removes it from the queue when a worker takes it (<a href="../../model/job/redis_broker.go">broker</a>). So each run first checks that a member is marked, then schedules the next <code>@in</code> trigger, then works. The trigger deletes itself when it fires, so there is nothing to remove. A run that finds nothing marked does nothing, so stacked triggers cost one read each.</li>
+<li>Every call of <code>SendInvitations</code> that finds a marked member schedules a run, even when it marks no new member: its repair calls restart a lost chain.</li>
+<li>Known gap: a crash after a worker took the job and before the run scheduled the next trigger leaves the members marked until the next call of <code>SendInvitations</code> on this sharing. The same happens when the worker drops the job because the owner is blocked for unsigned terms (<a href="../../model/job/worker.go">worker</a>). If it shows up, add a periodic sweep of the sharings with marked members.</li>
 <li>The owner and the recipient are two separate writes. If the owner saved an answer and the process stopped before the recipient saved its credentials, the owner already shows the member as ready, but the member is still marked, so the next run finds it. It checks the recipient too:</li>
 <li>Invitation still valid: finish the exchange with the existing rules for a lost answer. Before it prepares the new answer, it deletes on the recipient the client of the first answer, which the owner holds in <code>Credentials[i].Client</code>, so that a revocation leaves no client behind. A crash before the owner write still leaves one unused client on the recipient, as today.</li>
 <li>Pair already complete: skip it and keep its shortcut.</li>
 <li>Invitation revoked or replaced: this wins over the retry.</li>
-<li>A member that fails is recorded with its mark, and the batch goes on with the others. Retries use a growing delay. After a few attempts, the member loses its mark and gets the ordinary invitation, so the trigger does not fire forever.</li>
-<li>A run ends by asking for the member-list round, then one write that clears the marks of the members it accepted on both sides. Members added while it worked keep their marks for the next run. After a crash between the round and this write, the next run finds these pairs complete, skips them and asks for the round again: it is the full list. The trigger chain stops when no member is marked. There is no saved state per round; <a href="https://github.com/linagora/cozy-stack/pull/5145">ADR 018</a> retries each failed delivery.</li>
+<li>A member that fails loses its mark, and the batch goes on with the others. When the run ends, the members that failed, and only them, get the ordinary invitation, whose auto-accept job has its own retries. A member whose answer the owner has already saved gets the auto-accept job of its recipient instead, which finishes it as a lost answer over HTTP; if this job cannot be queued, the member keeps its mark for the recovery run. A blocked owner refuses the answers, so its members get the ordinary invitation.</li>
+<li>Each answer reloads the sharing. A member revoked and added again meanwhile keeps its slot with a new state: the run leaves it to its next pass, which creates its new drive token.</li>
+<li>A run ends by asking for the member-list round, then one write that clears the marks of the members it handled. Before it ends, it reloads the sharing and also handles the members marked while it worked. After a crash between the round and this write, the next run finds these pairs complete, skips them and asks for the round again: it is the full list. The trigger chain stops when no member is marked. There is no saved state per round; <a href="https://github.com/linagora/cozy-stack/pull/5145">ADR 018</a> retries each failed delivery.</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8010,7 +8012,7 @@
 </ul>
 <h2 id="alternatives">Alternatives<a class="headerlink" href="#alternatives" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Lock the owner step.</strong> Take a lock around <code>ProcessAnswer</code> in the answer route. A small change that also removes the conflicts of manual and external answers. But each member still costs a job and HTTP calls, 100 answers queue on a lock that gives up after 20 seconds, and the member-list rounds stay. It can be added later for the answers that the batch does not cover.</li>
+<li><strong>Lock the owner step.</strong> Take a lock around <code>ProcessAnswer</code> in the answer route. A small change that also removes the conflicts of manual and external answers. But each member still costs a job and HTTP calls, 100 answers queue on a lock that gives up after 20 seconds, and the member-list rounds stay. It can be added later for the answers that the batch does not cover. <a href="https://github.com/linagora/cozy-stack/pull/5767">PR #5767</a> adds a narrower form of it: the lock covers only the save, and an answer gives up 8 seconds after its arrival.</li>
 <li><strong>Only batch the member-list rounds</strong> (<a href="https://github.com/linagora/cozy-stack/pull/5145">ADR 018</a>). This removes the repeated rounds, but the answers still use HTTP and still conflict on the owner. This ADR uses it for its own round.</li>
 <li><strong>Store members in separate documents</strong> (<a href="https://github.com/linagora/cozy-stack/pull/5146">PR #5146</a>). This also removes conflicts from manual and external answers, at the cost of a storage migration. The batch can be tried first with the current sharing documents.</li>
 </ul>
@@ -8025,14 +8027,14 @@
 <li>Owner step done, recipient step skipped, then the batch runs again. Invitation still valid: working credentials, one shortcut, and no client left from the first answer. Invitation revoked: no access. Pair complete: skipped.</li>
 <li>Members are added while a run works: the next run accepts them.</li>
 <li>A repair call of <code>SendInvitations</code> sends no HTTP invitation to a marked member.</li>
-<li>A member who types their Cozy URL on the invitation page gets no mark, and the batch does not accept for them.</li>
+<li>A member who types their Cozy URL on the invitation page gets no mark or loses it, and the batch does not accept for them.</li>
 <li>A manual answer is saved between the batch&rsquo;s load and its save: the batch keeps it, and the member has one OAuth client.</li>
 <li>A member is revoked between the batch&rsquo;s load and its save: the batch skips it, and the member has no credentials.</li>
 <li>The user accepts while the batch holds the acceptance lock: one acceptance, the same credentials on both sides.</li>
-<li>Two runs work on the same member: same result. With Redis, a run that finds the batch lock taken does no member work and leaves a trigger.</li>
+<li>Two runs work on the same member: same result. With Redis, a run that finds the batch lock taken does no member work: the trigger of the run that holds it comes after it.</li>
 <li>A repeated answer from another instance is refused.</li>
 <li>A run stops after the member-list round and before it clears the marks: the next run skips the complete pairs and sends the round again.</li>
-<li>A member keeps failing: after the attempt limit it has an ordinary invitation and no mark.</li>
+<li>A member fails: it has an ordinary invitation and no mark. A member whose answer the owner saved fails: its recipient has an auto-accept job.</li>
 </ul>
 <p>By hand, on two stack processes: kill one during a batch, and once right after the owner write that adds the members. The trigger starts the batch again, and it finishes.</p>
 
