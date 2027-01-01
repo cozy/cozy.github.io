@@ -7921,7 +7921,7 @@
 </tr>
 <tr>
 <td>Actor</td>
-<td>who acts, as the request resolves it (<code>middlewares.ResolveRequestActor</code>): name, email, domain, whether it is the owner of the instance, or somebody who is not named (the visitor of a link, or the holder of a preview code who has not accepted the sharing). A member who acts with their code, a drive code included, is named by that member alone: name, email and domain</td>
+<td>who acts, as the request resolves it (<code>middlewares.ResolveRequestActor</code>): name, email, domain, whether it is the owner of the instance, or somebody who is not named (the visitor of a link, or the holder of a preview code who has not accepted the sharing). A member who acts with their code, a drive code included, is named by that member alone: name, email and domain. Somebody else who writes in a shared drive through the instance of a member, with a link of that member for example, is not named. From another stack, the <code>X-Cozy-Drive-Actor</code> header tells who acts; without it, nobody is named</td>
 </tr>
 <tr>
 <td>Via</td>
@@ -7982,6 +7982,12 @@
 <td>the restore routes</td>
 </tr>
 <tr>
+<td><code>moved</code></td>
+<td>a pointer file goes to another folder of the same instance</td>
+<td>pointer file</td>
+<td><code>POST /sharings/drives/move</code>, between two folders of one instance</td>
+</tr>
+<tr>
 <td><code>opened</code>, planned</td>
 <td>the content of a file is fetched to be shown, or a folder is listed</td>
 <td>file, directory</td>
@@ -7998,8 +8004,8 @@
 <ul>
 <li>The words are those used by the other features: <code>opened</code> and <code>downloaded</code> in <code>model/publiclink</code>, <code>created</code> and <code>updated</code> in <code>model/driveactivity</code>.</li>
 <li>Ordinary renames, moves inside a drive, permanent deletions and other metadata changes give no event. A folder gives one event, not one per file it holds.</li>
-<li><code>renamed</code> is told for a pointer renamed within its folder, by <code>PATCH /files</code> and by the routes of a shared drive, when the stack setting <code>pointers.rename_events</code> is on (off by default), and the event keeps the item as it was before. The pointer consumer maps it to <code>com.twake.drive.file.updated.v1</code> on <code>activity</code>, with <code>from.name</code>, for a file that holds the identity of a document, not for a copy waiting for its own. On the routes of a drive, the pointer must belong to the requested drive. A request forwarded with only the drive credential, or with a different original person than the member of that credential, gives <code>by: other</code> and no named author.</li>
-<li>This version has <code>created</code>, <code>updated</code>, <code>renamed</code>, <code>trashed</code> and <code>restored</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
+<li><code>renamed</code> is told for a pointer renamed within its folder, by <code>PATCH /files</code> and by the routes of a shared drive, when the stack setting <code>pointers.rename_events</code> is on (off by default), and the event keeps the item as it was before. The pointer consumer maps it to <code>com.twake.drive.file.updated.v1</code> on <code>activity</code>, with <code>from.name</code>, for a file that holds the identity of a document, not for a copy waiting for its own. On the routes of a drive, the pointer must belong to the requested drive. Its actor follows the same rule as the other writes.</li>
+<li>This version has <code>created</code>, <code>updated</code>, <code>renamed</code>, <code>trashed</code>, <code>restored</code> and <code>moved</code>. <code>opened</code> and <code>downloaded</code> come with the pull request of the reads, which adds them to <code>model/capture</code>. They are told from the read routes. <a href="../016-adr-drive-notifications/">ADR 016</a> (point 1) lists them, with their rules: <code>Dl=1</code>, the <code>Range</code> header, the temporary links, the document server. The read of the metadata of a file (<code>GET /files/:file-id</code>), a thumbnail and a <code>HEAD</code> are never an event.</li>
 </ul>
 <h2 id="where-the-events-come-from">Where the events come from<a class="headerlink" href="#where-the-events-come-from" title="Permanent link">&para;</a></h2>
 <p>Every event comes from <code>capture.Record</code>, called once the action has succeeded.</p>
@@ -8020,12 +8026,12 @@
 <tr>
 <td>The shared-drive metadata handler (<code>web/sharings/drives.go</code>)</td>
 <td>a pointer rename inside its folder</td>
-<td>the original actor, not the proxy credential</td>
+<td><code>middlewares.RecordRename</code>, as above</td>
 </tr>
 <tr>
 <td>The moves and copies to a shared drive of the same stack (<code>web/sharings/move.go</code>)</td>
 <td>the folders and files they create on the destination, or the one they move between two drives of an instance</td>
-<td>the member, as the owner of the drive knows them, and the drive</td>
+<td>the member who asks for it, as the owner of the drive knows them, or nobody for somebody else, and the drive</td>
 </tr>
 <tr>
 <td>The routes that read a file or list a folder, next to <code>RecordActivity</code> and the <code>Track*</code> calls of <code>web/publiclinkevents</code> (ADR 016, point 1), not yet</td>
@@ -8045,7 +8051,7 @@
 </tbody>
 </table>
 <ul>
-<li><code>Record</code> calls, in the request, each consumer whose <code>wants</code> accepts the event. A consumer that panics is logged and stops neither the others nor the request.</li>
+<li><code>Record</code> calls, in the request, each consumer whose <code>wants</code> accepts the event. A consumer or a <code>wants</code> that panics is logged and stops neither the others nor the request.</li>
 <li>A new content gives <code>updated</code> only when its size or its checksum changes.</li>
 <li>A move that deletes its source gives its event before the deletion, which can fail.</li>
 <li>A route that fails after its write gives no event, such as a new note whose trigger cannot be set up (<code>note.Create</code>). A client that retries creates a second item, which gives one.</li>
@@ -8066,7 +8072,7 @@
 <tbody>
 <tr>
 <td><code>POST /files/</code> and <code>POST /files/:file-id</code>, for a file (an imported note included) or a folder</td>
-<td><code>created</code></td>
+<td><code>created</code>, except for the <code>Path</code> of a folder that already exists</td>
 </tr>
 <tr>
 <td><code>POST /sharings/drives/:id/</code> and <code>POST /sharings/drives/:id/:file-id</code></td>
@@ -8158,17 +8164,12 @@
 </tr>
 </tbody>
 </table>
-<p>A folder created with a <code>Path</code> (<code>POST /files/</code>) gives no event: it needs a permission on all the files, which neither a member nor a visitor has.</p>
+<p>A folder created with a <code>Path</code> (<code>POST /files/</code>) needs a permission on all the files, which the visitor of a link can have. With <code>Recursive</code>, the folder at the end of the path gives the event, not the parents created with it.</p>
 <h2 id="consumers">Consumers<a class="headerlink" href="#consumers" title="Permanent link">&para;</a></h2>
-<p>A consumer is a function that receives the events it wants. It adds itself at startup:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// A Consumer is called for each event it wants, one at a time, outside the</span>
-<span class="c1">// request and the lock of the VFS. It logs its own errors.</span>
-<span class="kd">type</span><span class="w"> </span><span class="nx">Consumer</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">inst</span><span class="w"> </span><span class="o">*</span><span class="nx">instance</span><span class="p">.</span><span class="nx">Instance</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="nx">Event</span><span class="p">)</span>
-
-<span class="kd">func</span><span class="w"> </span><span class="nx">Register</span><span class="p">(</span><span class="nx">wants</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">Event</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="nx">consumer</span><span class="w"> </span><span class="nx">Consumer</span><span class="p">)</span>
-</code></pre></div>
+<p>A consumer is a function that receives the events it wants. It adds itself at startup with <code>capture.Register(wants, consumer)</code> (<a href="../../model/capture/capture.go"><code>model/capture/capture.go</code></a>).</p>
 <ul>
-<li><code>wants</code> is called in the request, so it reads only the event, with no I/O: the action, the item, the owner, the kind of <code>Via</code>. The instance of an event is loaded (one read of the global database) only when a consumer wants it.</li>
+<li><code>wants</code> and the consumer are called in the request. Two requests can call them at the same time: what they share between calls needs a lock.</li>
+<li><code>wants</code> reads only the event, with no I/O: the action, the item, the owner, the kind of <code>Via</code>.</li>
 <li>The consumer can then read the flags and its settings. It first checks what costs nothing, such as the context of the instance.</li>
 <li>A consumer that groups keeps its own window in Redis, bounds it, and flushes it with its own job, as <code>model/driveactivity</code> does today (<code>store.add</code>, <code>scheduleFlush</code>, <code>take</code>, <code>drop</code>).</li>
 </ul>
@@ -8214,11 +8215,11 @@
 </tr>
 <tr>
 <td>Pointer events (<a href="../012-adr-external-document-pointers/">ADR 012</a>)</td>
-<td><code>trashed</code>, <code>restored</code> on a pointer file; <code>renamed</code> on a pointer that holds the identity of a document</td>
+<td><code>trashed</code>, <code>restored</code> on a pointer file; <code>renamed</code>, and <code>moved</code> to another drive, on a pointer that holds the identity of a document</td>
 <td>other files and other renames</td>
 <td>none: one job per event</td>
 <td>one CloudEvent per event on the <code>activity</code> exchange, read by the side services of Docs and Grist</td>
-<td>a pointer file, which only the stack writes; for <code>renamed</code>, also <code>pointers.rename_events</code></td>
+<td>a pointer file, which only the stack writes; for <code>renamed</code>, also <code>pointers.rename_events</code>; for <code>moved</code>, also <code>pointers.commands</code></td>
 <td><code>model/pointer/events.go</code></td>
 </tr>
 </tbody>
@@ -8345,11 +8346,13 @@
 <li>An upload gives one <code>created</code>.</li>
 <li>A move inside a drive gives no event. A rename gives no event except for an eligible Docs pointer on an instance that opts in.</li>
 <li>A trash and a restore give one event, for a file as for a folder that holds files.</li>
-<li>A token that stands for no person gives an event whose actor is a service, also through the shared drive proxy of the same stack.</li>
+<li>A token that stands for no person gives an event whose actor is a service, also through the shared drive proxy, on the same stack or another one.</li>
 <li>A folder moved to the drive of another instance gives one <code>created</code> per folder and file. Moved to another drive of the same instance, it gives one.</li>
 <li>The same content sent again, or restored, gives no event.</li>
 <li>Each route that gives an event in &ldquo;The write routes&rdquo; gives it with its actor.</li>
-<li>A consumer that panics stops neither the others nor the request.</li>
+<li>A consumer or a <code>wants</code> that panics stops neither the others nor the request.</li>
+<li>A folder created by its path gives one event, and none when it already exists.</li>
+<li>A link of a member, or the code of somebody else on their instance, gives an anonymous actor on the two proxies and for the moves to a drive.</li>
 </ul>
 <h2 id="pull-requests">Pull requests<a class="headerlink" href="#pull-requests" title="Permanent link">&para;</a></h2>
 <ol>

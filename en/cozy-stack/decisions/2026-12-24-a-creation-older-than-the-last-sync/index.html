@@ -7790,9 +7790,9 @@
 
 <h2 id="2026-12-24-tech-a-creation-read-before-the-last-sync-creates-no-personal-pointer">2026-12-24, [Tech] A creation read before the last sync creates no personal pointer<a class="headerlink" href="#2026-12-24-tech-a-creation-read-before-the-last-sync-creates-no-personal-pointer" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Decision: proposed, not decided yet. A creation asked from Drive whose <code>asOf</code> is older than the mark of the last personal sync of the instance where the personal pointer would go (the instance itself, or the fallback) creates nothing, as any personal command read before the mark. A pointer in a drive is not concerned: the sync mark is personal.</li>
-<li>Decided by: not decided yet. Proposed by the agent that wrote the PR, after R4 of Christophe Thiriot&rsquo;s second review of <a href="https://github.com/linagora/cozy-stack/pull/5752">#5752</a>; Crash&ndash; (CTO) confirms or rejects it.</li>
-<li>Why: a newer sync may have removed the document and dropped its tombstone; the creation would bring the pointer back to a person who no longer holds the document. The next sync that includes it creates the pointer, in the folder of the app.</li>
+<li>Decision: a creation asked from Drive whose <code>asOf</code> is older than the mark of the last personal sync of the instance where the personal pointer would go (the instance itself, or the fallback) creates no personal pointer, as any personal command read before the mark. A pointer in a drive is not concerned: the sync mark is personal. When that newer sync wrote the personal pointer, and nobody touched it since, the creation takes it as its own, as in <a href="../2026-12-24-a-creation-after-an-ordinary-ensure/">A creation from Drive that finds a personal pointer already there</a>.</li>
+<li>Decided by: Crash&ndash; (CTO), 2026-12-29, on the review of <a href="https://github.com/linagora/cozy-stack/pull/5752">#5752</a>. Proposed by the agent that wrote the PR, after R4 of Christophe Thiriot&rsquo;s second review.</li>
+<li>Why: a newer sync may have removed the document and dropped its tombstone; the creation would bring the pointer back to a person who no longer holds the document. The next sync that includes it creates the pointer, in the folder of the app. A pointer the sync wrote shows the person holds the document: moving it to the folder chosen loses nothing.</li>
 <li>Scope: creation from Drive in <code>model/pointer</code>.</li>
 </ul>
 

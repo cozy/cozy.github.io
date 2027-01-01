@@ -8786,9 +8786,10 @@ Quota, which would drop its report. The payload is the <code>StorageUsageReporte
 what happened to the <strong>file</strong>. Docs decides who can access the <strong>document</strong>.
 The side service reads events and sends commands back to Stack.</p>
 <p>This describes <a href="../model/pointer/">Stack&rsquo;s pointer code</a> and the
-<a href="https://github.com/linagora/twake-docs-side-service/tree/508d2ce840ab63db8a043ca65b0553c9e912a2cd/src">Docs side service at 508d2ce</a>.
-<strong>Only trash, restore, rename, the creation asked from Drive and the members
-of a drive have both a Stack publisher and a service reader here.</strong> A queue name, a parser or a service binding does not mean that Stack
+<a href="https://github.com/linagora/twake-docs-side-service/tree/88c8e78de3b676a91e54f5a74a272df6c0dce662/src">Docs side service at 88c8e78</a>.
+<strong>Only trash, restore, destruction, rename, the move into or out of a drive on one
+stack, the copy, the creation asked from Drive and the members of a drive
+have both a Stack publisher and a service reader here.</strong> A queue name, a parser or a service binding does not mean that Stack
 handles the command or emits the corresponding event.</p>
 <h4 id="file-events-published-by-stack">File events published by Stack<a class="headerlink" href="#file-events-published-by-stack" title="Permanent link">&para;</a></h4>
 <p>Stack publishes CloudEvents on <code>activity</code>. The service binds its
@@ -8802,6 +8803,82 @@ and <code>name</code> of the file before. The service takes the new name as the 
 of the document, or sends the title back to the file with an <code>ensure</code> that
 names its <code>fileId</code>. Stack renames a pointer for a command out of any
 request, so that rename publishes nothing.</p>
+<p>When the service may not trash the document, it sends a <code>restore</code> that
+names the <code>fileId</code> of the pointer. A folder a person puts in the trash, or
+takes out of it, publishes <code>com.twake.drive.file.trashed.v1</code> or
+<code>com.twake.drive.file.restored.v1</code> for each pointer under it, in the trash
+(or out of it) when its job reads it, with the person of the gesture and
+<code>updated_at</code> its time. The same job as for a folder that changes drive
+reads the tree, one page at a time, and a retry sends the same events under
+the same IDs. A pointer trashed with its folder stays with it: no command
+takes it out of the trash, the folder brings it back. A pointer a person
+destroys (<code>DELETE /files/trash/:id</code>, or <code>permanent_delete</code> in a <code>PATCH</code>
+of the files or of a drive, as Drive does) publishes
+<code>com.twake.drive.file.destroyed.v1</code> when <code>pointers.senders</code> is set, with
+the fields of the trashed event;
+the destruction of a folder, the emptying of the trash and the cleaning of
+an old trash publish nothing.</p>
+<p>A pointer a person moves to another folder of the same instance, or to
+another instance of the same stack, through <code>POST /sharings/drives/move</code>,
+publishes <code>com.twake.drive.file.moved.v1</code> when the move changes its drive
+(the closest one above its folder): <code>drive_id</code> and <code>drive_name</code> name the
+drive it entered, absent for the personal space, and <code>from</code> gives its <code>id</code>,
+<code>instance</code>, <code>dir_id</code>, <code>name</code> and the <code>drive_id</code> it left, absent for the
+personal space. Across instances, the instance that publishes is the one
+the pointer arrived on, the file there takes the identity of the document,
+and <code>from</code> names the instance and the file it left. It
+is published
+only with <code>pointers.commands: true</code>. The service takes the document in or
+out of the drive in Docs, which gives its members the access, or takes it
+back. No list of members is sent: Docs takes it from the state of the
+drive. When Docs refuses the move, the service sends the pointer back with
+an <code>ensure</code> that names its <code>fileId</code>, the <code>dirId</code> it came from (<code>from.dir_id</code>)
+and the <code>refusedDirId</code> the move put it in (<code>dir_id</code>), or a <code>trash</code> or a
+<code>remove</code> of that <code>fileId</code>. Across instances, it removes the file where it
+arrived and sends to the instance it left an <code>ensure</code> with the <code>dirId</code> it
+came from, without <code>fileId</code>, <code>proof</code> or <code>refusedDirId</code>.</p>
+<p>A folder that changes drive, moved through <code>POST /sharings/drives/move</code> or
+made a drive (<code>POST /sharings/drives</code> with <code>file_id</code> or <code>folder_id</code>, or a
+drive nested in another one), publishes the same event for each pointer
+under it, out of the trash, not in a drive
+inside the folder and not the root of a single-file drive. The pointer
+stays in its folder: <code>from.dir_id</code> is its <code>dir_id</code>, and <code>updated_at</code> is the
+time of the gesture. A job reads the tree of the folder by folder ID, never
+by path, one page at a time, so a folder renamed meanwhile is read on;
+a retry sends the same events under the same IDs. A folder moved to another instance of the stack moves its pointers
+one by one, each with the identity of its document, and each is told as a
+pointer moved alone across instances, from the folder it was in. As the
+move destroys the folders it left, Stack keeps for such a pointer the
+closest drive it left, before it leaves: when Docs refuses the move, the
+move back (the <code>dirId</code> of the event) puts it at the root of that drive,
+under a free name, with the same checks as a pointer moved alone (a day,
+once, read after the move). The same move back again, in a batch sent
+again, is done and writes nothing, whatever the person did with the
+pointer since. A pointer whose folder was not in a drive, or
+whose closest drive is revoked, has its root in the trash, or went with the
+move, comes back nowhere: Stack refuses the move back and the <code>remove</code> that comes with it in
+the batch, and the pointer stays where it arrived. A <code>remove</code> of that
+<code>fileId</code> sent alone, without its move back, takes it out of both instances. A pointer of a folder moved within one
+instance keeps its own folder (<code>from.dir_id</code> is its <code>dir_id</code>): there is no
+folder to put it back in, and the service leaves it there.</p>
+<p>A pointer a person copies, with <code>POST /files/:id/copy</code>, the copy route of a
+shared drive or <code>POST /sharings/drives/move</code> with <code>copy: true</code> (one file,
+or the files of a folder copied, to the same instance or another one of
+the stack), becomes a copy waiting for its own document: it keeps the
+document copied as <code>externalId</code>, with <code>externalCopyOf</code> set to that same
+document, and its mime type, with no role. The instance of the copy
+publishes <code>com.twake.drive.file.copied.v1</code>, with <code>drive_id</code> and
+<code>drive_name</code> of the closest drive the copy is in, absent for the personal
+space, and nothing for a copy in no known place. Both happen only with
+<code>pointers.commands: true</code>: without it, the copy is a plain file.
+The files of a folder moved are no copies. The service makes the document
+of the copy in Docs and sends an <code>ensure</code> of that new document that names
+the <code>fileId</code> of the copy, with <code>onlyIfExists</code>: Stack takes the copy in, with
+that identity and role (<code>owner</code> when the <code>ensure</code> gives none), whatever
+the person did to it meanwhile (only a
+name the person gave stays). When Docs refuses, it sends a <code>trash</code> or a
+<code>remove</code> of that <code>fileId</code> under the document copied; a copy in the trash
+stays a copy.</p>
 <p>The envelope has <code>specversion: "1.0"</code>, <code>source: "twake://drive"</code>, an event
 <code>id</code>, <code>type</code>, <code>time</code>, optional <code>twakeorg</code> and <code>data</code>:</p>
 <ul>
@@ -8838,7 +8915,9 @@ credentials of the side service at Docs.</p>
 drive that holds a pointer of a mime type of a configured sender publishes <code>com.twake.drive.sharing.member.added.v1</code> when
 a member accepts, <code>.updated.v1</code> when she gets or loses the read-only flag,
 and <code>.removed.v1</code> when she is revoked or leaves, also when the drive is
-being removed.
+being removed. What a revocation tells is published whether or not an app
+of the instance still declares the mime type; an acceptance and a read-only
+flag keep that check.
 Only a member who has accepted is published: an invitation, and its
 revocation, are not. <code>time</code> is when the change is saved; <code>data</code> has
 <code>sharing_id</code>, <code>instance</code> (the owner), <code>owner: true</code>, <code>drive: true</code>,
@@ -8846,7 +8925,33 @@ revocation, are not. <code>time</code> is when the change is saved; <code>data</
 request reads whether the drive holds such a pointer once per operation,
 before a revocation deletes the drive, and the <code>pointer-events</code> job
 publishes what was pushed. The service gives the members of the drive the
-documents of the drive. The logs name the drive only.</p>
+documents of the drive, and keeps one member per <code>email</code>.</p>
+<p>The events are the changes of the table of the members the service should
+keep, read before and after each operation:</p>
+<ul>
+<li>Two entries with the same instance (the host of <code>member</code>) or the same
+  <code>email</code> are one person.</li>
+<li>A row is the <code>email</code> of a ready entry, as in <code>sharing.drive.state</code>.</li>
+<li>A row tells the right and the <code>member</code> of one ready entry of the person
+  of a ready entry with its e-mail: a writing one if any, else one with
+  that e-mail.</li>
+<li>A row that goes is published as <code>.removed.v1</code>, one event ID per e-mail,
+  a row that comes as <code>.added.v1</code>. A row whose right or <code>member</code> changes is
+  published as <code>.updated.v1</code>, with the status <code>ready</code>.</li>
+</ul>
+<p>A revocation and a read-only flag added first write a trace of each event
+in <code>io.cozy.pointers.syncs</code>, and fail if one cannot be written. On a
+conflict, the table is read again on the saved sharing. The event is dated
+once the sharing is saved, so a <code>sharing.drive.state</code> read before the save
+is older. The <code>pointer-member-loss</code> worker sends it again, under the same
+ID, until RabbitMQ confirms it: 10 minutes after the trace, then twice as
+long each time up to 4 hours, and in a daily pass. Each sending is dated
+anew, right before the worker reads the drive, as <code>at</code> of a drive state. An
+event is sent only while the table still tells it: an update whose row
+changed since is not sent, and a removal whose row came back sends that row
+as <code>.updated.v1</code> instead, under its own ID. A drive gone keeps its removals
+only.
+The logs name the drive only.</p>
 <p>The publisher selects the instance context&rsquo;s RabbitMQ node, falling back
 to <code>default</code> if no exact match exists. Restrict who can publish and consume
 on the broker: neither <code>source</code> nor <code>twakeorg</code> authenticates a sender.
@@ -8868,11 +8973,50 @@ configuration, and applies for now the personal commands of a document
 (<code>ensure</code>, <code>trash</code>, <code>restore</code> and <code>remove</code>, without <code>fileId</code>, <code>dirId</code>,
 <code>scope: "drive"</code>, <code>member</code>, <code>fallback</code> or <code>proof</code>), the personal <code>sync</code>,
 the drive commands, the creations asked from Drive (an <code>ensure</code> with
-<code>dirId</code> and <code>proof</code>), the <code>ensure</code> of one file (<code>fileId</code> with
-<code>onlyIfExists</code>, without <code>trashed</code> or <code>scope</code>: a name and a role for the
-file, personal or in a drive the instance owns, refused when the file holds
-another document or is a copy waiting for its own) and
-<code>drive.sharing.describe</code>.</p>
+<code>dirId</code> and <code>proof</code>), the commands of one file and
+<code>drive.sharing.describe</code>. The commands of one file name a <code>fileId</code>, without
+<code>trashed</code>, <code>scope</code>, <code>member</code>, <code>fallback</code> or <code>proof</code>: an <code>ensure</code> without
+<code>dirId</code> gives the file a name and a role, with or without <code>onlyIfExists</code>
+(it never creates a file), an <code>ensure</code> with <code>dirId</code> and <code>refusedDirId</code>,
+without <code>onlyIfExists</code>, puts it back in that folder (nothing when the
+folder is gone, in the trash or in no known place, or when the file is no
+longer in <code>refusedDirId</code>: it moved on since the move refused), a <code>trash</code>
+or a <code>remove</code> applies to that file alone, with no tombstone, and a
+<code>restore</code> takes it out of the trash where a <code>restore</code> without <code>fileId</code>
+would put it. They apply to a file personal or in a drive the instance
+owns, and are refused when it holds another document. A move back without
+<code>refusedDirId</code> is refused alone: the other items of its batch are applied,
+then the batch goes to the dead letters. <code>refusedDirId</code> tells a later move
+apart only when it put the pointer in another folder: moved into a drive,
+refused, then moved out and into that drive again before the refusal
+arrives, the pointer goes back to the folder of the first move. On a copy
+waiting for its own document, only the
+<code>ensure</code> of another document without <code>dirId</code>, and the <code>trash</code> or the
+<code>remove</code> under the document copied, apply. Docs makes a new document for
+each copy, so the only pointer of it that can come first is the personal
+one Stack makes when the <code>ensure</code> of the new document comes before the
+take-in, under the first ID drawn from the document. That one is removed
+for the copy when no route wrote it since (empty, without versions), or
+when it is in the trash; renamed or moved by the person (into the drive of
+the copy too), it stays and the take-in changes nothing. A pointer of the new document from before the
+copy, where the copy is (anywhere in the personal space, or in the drive
+of the copy), refuses the take-in. The <code>ensure</code> with a
+<code>dirId</code> and without <code>fileId</code> or <code>proof</code> writes back a pointer moved to
+another instance: Stack keeps for a day the folder a pointer of the
+document left, writes it back there once, for a command read after the
+move, and refuses any other folder. A pointer moved with its folder comes
+back at the root of the closest drive it left, or, from the personal space,
+in the folder of its app. A live pointer of the document already
+there (anywhere in the drive of the folder, or in the personal space) is
+kept alone. Stack applies these commands first in a batch: when one is
+refused, a <code>remove</code> of a <code>fileId</code> of the same document in the batch is
+refused too, and the pointer stays on the instance it arrived on. The
+service sends the <code>remove</code> and its move back together, in one batch: Stack
+applies a <code>remove</code> sent alone, which takes the pointer out of both
+instances. A side service that splits its commands into batches never
+splits that pair, nor sends the <code>remove</code> when it drops the move back.</p>
+<p>Deploy the side services that send <code>refusedDirId</code> before the Stack that
+requires it.</p>
 <ul>
 <li>Stack finds the one ready webapp whose manifest lists the batch <code>mime</code> in
   its <code>pointers</code> field. The pointer goes to the folder that the
@@ -8910,7 +9054,10 @@ another document or is a copy waiting for its own) and
 <li><code>trash</code> and <code>restore</code> move the pointer to the trash and back, and write
   their <code>asOf</code> even when it is already there. <code>remove</code> destroys every empty
   personal pointer of the document, the trash included; a pointer given a
-  content keeps it and only loses its identity.</li>
+  content keeps it and only loses its identity. The move route does not
+  date the file: a <code>remove</code> read before a pointer is moved out of a drive,
+  and delivered after, destroys the moved pointer. The document is not
+  touched.</li>
 <li>The same command delivered again writes nothing.</li>
 <li>A <code>remove</code> leaves a tombstone with its <code>asOf</code>: an <code>ensure</code> read before it
   and delivered after it creates nothing.</li>
@@ -8954,7 +9101,19 @@ another document or is a copy waiting for its own) and
   pointer this command wrote before, in the drive, the personal space or
   on the fallback instance, is not written again, whatever the rights are
   now. A personal pointer is not created by a command read before the last
-  sync of its instance.</li>
+  sync of its instance. A personal pointer an <code>ensure</code> or a sync wrote,
+  that nobody touched since (empty, no versions, out of the trash, still in
+  the personal space, <code>cozyMetadata.updatedAt</code> equal to <code>createdAt</code>), is
+  taken over, even after a newer sync: in a personal folder it is moved
+  there and told with the proof; for a drive, the pointer is created in
+  the drive, then the untouched one is removed, on the instance itself or
+  on the instance of the <code>member</code>, with no <code>destroyed</code> event. A pointer a
+  person touched stays, and the creation writes nothing, unless that
+  pointer is on a blocked or deleted instance: it stays there, and the
+  creation goes on in the drive. The folder is
+  read once: moved into a drive at the same instant, or between a delivery
+  that stopped after the move and the next one, it takes the pointer with
+  it, and that pointer may then not be told.</li>
 <li><code>drive.sharing.describe</code> from a sender publishes
   <code>com.twake.drive.sharing.drive.state.v1</code> on <code>activity</code> for a shared drive
   the instance owns that holds a pointer of a mime type of that sender:
@@ -9009,10 +9168,8 @@ another document or is a copy waiting for its own) and
 <h4 id="events-the-service-reads-but-stack-does-not-publish-here">Events the service reads but Stack does not publish here<a class="headerlink" href="#events-the-service-reads-but-stack-does-not-publish-here" title="Permanent link">&para;</a></h4>
 <p>These are also bindings on <code>activity</code>. The fields below are in <code>data</code>.</p>
 <ul>
-<li><strong>Other file changes</strong>: <code>com.twake.drive.file.copied.v1</code>,
-  <code>com.twake.drive.file.moved.v1</code> and
-  <code>com.twake.drive.file.destroyed.v1</code>. For a move, the service compares
-  <code>from.drive_id</code> with <code>drive_id</code> to detect a change of drive.</li>
+<li><strong>Other file changes</strong>: the moves Stack does not tell yet (to another
+  stack).</li>
 <li><strong>Refusal</strong> (<code>com.twake.drive.pointer.refused.v1</code>). The service reads
   <code>app</code>, <code>mime</code>, <code>reason</code> and a <code>command</code> object with <code>op</code>, <code>instance</code>,
   <code>external_id</code>, <code>as_of</code> and optional <code>id</code>, <code>file_id</code> and <code>scope</code>. Only
@@ -9089,13 +9246,32 @@ the email local part and the instance domain.</p>
 <span class="w">  </span><span class="nt">"workplaceFqdn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice.example.twake.app"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"internalEmail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice@example.com"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user deleted"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"reasonCode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"member_deleted"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"organizationId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"org-uuid-123"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"userId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"domain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"example.com"</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>The delete handler removes the single matching contact found by <code>internalEmail</code>
-when <code>metadata.external</code> is true. </p>
+<p>On each other instance of the organization, the delete handler looks for the
+external contacts of the user: the one found by <code>internalEmail</code>, and those
+whose Cozy URL is the instance of <code>workplaceFqdn</code>, as a change of email
+leaves the former one on the contacts. With <code>centralized_org_directory</code>, the
+Cozy URL is searched in the organization instance only, where the contacts
+are written.</p>
+<ul>
+<li>A contact that points to another instance is kept, as is a contact the
+  CardDAV feed wrote while <code>common_contacts</code> is enabled. A contact that
+  points to the deleted instance, or to none, is removed.</li>
+<li>A user who never got an instance comes without <code>workplaceFqdn</code>: only her
+  contacts that point to no instance, given by a group, are removed.</li>
+<li>When the organization has no instance on this stack, a message whose
+  <code>reasonCode</code> is <code>organization_deleted</code> is acknowledged, as the instances
+  of a deleted organization go with its members. Any other goes back to the
+  queue, then to the dead letter queue after its delivery limit. The queue
+  has a single active consumer, so the message comes back to the same stack:
+  each stack reading a broker needs its own queue.</li>
+<li>The groups of the organization are propagated again after the removal.</li>
+</ul>
 <p>Example payload for <code>b2b.group.created</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-06-16T10:30:00.000Z"</span><span class="p">,</span>
@@ -9217,10 +9393,12 @@ member changes, and sets <code>previousEmail</code> when her mail changes:</p>
   the instance of the member is provisioned, with a log line.</li>
 <li>The instance is the host of <code>workspaceUrl</code>. When it is not on this stack,
   the message goes back to the queue, until its delivery limit, with the
-  wait below: an instance that will never exist holds the queue about
-  fifteen seconds. An
-  organization instance keeps no email: the message is acknowledged with no
-  effect.</li>
+  wait below. The queue, as the stack declares it, has a single active
+  consumer, so the message comes back to the same stack, not to another
+  one: an instance that will never exist holds the message 47 s over its
+  six tries with a delivery limit of 5 (1 + 2 + 4 + 8 + 16 + 16 s), then
+  it goes to the dead letter queue. An organization instance keeps no
+  email: the message is acknowledged with no effect.</li>
 <li>The instance keeps the <code>timestamp</code> of the change it last applied, saved
   with its email. An older change is dropped, so two changes received out
   of order end on the last one. <code>previousEmail</code> is not compared with the

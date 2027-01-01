@@ -10032,7 +10032,8 @@ sharing (<code>DELETE /sharings/:id/recipients/self</code>).</p>
 <p>The response body is the sharing, as for <code>GET /sharings/:id</code>.</p>
 <h2 id="files-and-directories">Files and directories<a class="headerlink" href="#files-and-directories" title="Permanent link">&para;</a></h2>
 <p>Unless stated otherwise, a permission on the whole <code>io.cozy.files</code> doctype is
-required to use the following routes.</p>
+required to use the following routes, for the verb of the request and for
+<code>GET</code>.</p>
 <p>The files and directories served by these routes, like the items of a shared
 drive in <code>GET /files/recents</code>, have their links under <code>/sharings/drives/:id/</code>
 (<code>links.self</code>, the thumbnail links, the links of the relationships), so that a
@@ -10382,6 +10383,7 @@ drives return <code>422 Unprocessable Entity</code>.</p>
 <li>If <code>dest.instance</code> is provided, <code>dest.sharing_id</code> is required.</li>
 <li>At least one of <code>source.sharing_id</code> or <code>dest.sharing_id</code> must be provided.</li>
 <li>When one side is a personal drive (no <code>instance</code>), whole-type permission on <code>io.cozy.files</code> is required.</li>
+<li>The token needs whole-type <code>POST</code> on <code>io.cozy.files</code>, plus <code>GET</code> for a copy or <code>PATCH</code> for a move.</li>
 <li><code>copy</code> is optional and defaults to <code>false</code> (move operation).</li>
 </ul>
 <p>Notes on behavior:</p>
